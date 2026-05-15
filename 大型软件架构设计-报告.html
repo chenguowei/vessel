@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>大型软件系统架构设计 — 方法论、方法、标准、方案</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: "base",
+    themeVariables: {
+      fontFamily: '"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif',
+      primaryColor: "#ecfdf5",
+      primaryTextColor: "#064e3b",
+      primaryBorderColor: "#10b981",
+      lineColor: "#475569",
+      secondaryColor: "#eff6ff",
+      tertiaryColor: "#fef3c7",
+    },
+    flowchart: { curve: "basis", padding: 16 },
+  });
+</script>
+<style>
+  :root {
+    --ink: #0f172a;
+    --ink-soft: #334155;
+    --line: #e2e8f0;
+    --bg: #fafaf9;
+    --accent: #047857;
+    --accent-soft: #ecfdf5;
+    --warn: #b45309;
+    --warn-soft: #fffbeb;
+  }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body {
+    font-family: "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.75;
+    font-feature-settings: "palt";
+  }
+  h1,h2,h3,h4 { font-weight: 700; letter-spacing: -0.01em; }
+  h2 { scroll-margin-top: 72px; }
+  code, pre, .mono { font-family: "JetBrains Mono","SF Mono",ui-monospace,Menlo,monospace; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; transition: border-color .15s; }
+  a:hover { border-bottom-color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+  th { background: #f1f5f9; text-align: left; font-weight: 600; color: var(--ink); }
+  th, td { border: 1px solid var(--line); padding: 0.55rem 0.75rem; vertical-align: top; }
+  tbody tr:hover { background: #f8fafc; }
+  .pill { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; }
+  .pill-ok { background: #d1fae5; color: #065f46; }
+  .pill-warn { background: #fef3c7; color: #92400e; }
+  .pill-info { background: #dbeafe; color: #1e40af; }
+  .pill-muted { background: #f1f5f9; color: #475569; }
+  blockquote { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 0.6rem 1rem; margin: 1rem 0; color: var(--ink-soft); border-radius: 0 6px 6px 0; }
+  pre.codeblk { background: #0f172a; color: #e2e8f0; padding: 1rem 1.2rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; line-height: 1.6; }
+  .section-card { background: white; border: 1px solid var(--line); border-radius: 10px; padding: 1.5rem 1.75rem; margin-bottom: 1.5rem; }
+  .anchor-link { color: #94a3b8; margin-left: 0.4rem; font-size: 0.85rem; opacity: 0; transition: opacity .15s; }
+  h2:hover .anchor-link, h3:hover .anchor-link { opacity: 1; }
+  details > summary { cursor: pointer; user-select: none; list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::before { content: "▸"; display: inline-block; margin-right: 0.5rem; transition: transform .15s; color: var(--accent); }
+  details[open] > summary::before { transform: rotate(90deg); }
+  .tag { font-size: 0.7rem; padding: 0.1rem 0.45rem; border-radius: 4px; background: #f1f5f9; color: #475569; margin-left: 0.4rem; font-weight: 500; }
+  .timeline-row { display: grid; grid-template-columns: 110px 1fr; gap: 1rem; padding: 0.85rem 0; border-bottom: 1px dashed var(--line); }
+  .timeline-row:last-child { border-bottom: none; }
+  .timeline-week { font-weight: 600; color: var(--accent); font-family: "JetBrains Mono",ui-monospace,monospace; }
+  .nav-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .mermaid { background: white; border: 1px solid var(--line); border-radius: 8px; padding: 1.5rem; margin: 1rem 0; text-align: center; }
+  @media print {
+    .no-print, nav, aside { display: none !important; }
+    main { max-width: none !important; padding: 0 !important; }
+  }
+</style>
+</head>
+<body x-data="{ activeSection: '#summary', search: '' }">
+
+<!-- Top Bar -->
+<nav class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+  <div class="max-w-7xl mx-auto px-5 py-3 flex items-center gap-4">
+    <div class="font-bold text-slate-900 text-sm md:text-base">
+      大型软件系统架构设计
+      <span class="hidden md:inline text-slate-400 font-normal ml-2">· 方法论 / 方法 / 标准 / 方案</span>
+    </div>
+    <div class="ml-auto flex items-center gap-3 text-xs text-slate-500">
+      <span class="hidden md:inline">2026-05-15</span>
+      <span class="pill pill-ok">Refine · Round 1 收敛</span>
+      <button onclick="window.print()" class="hidden md:inline px-3 py-1 border border-slate-300 rounded hover:bg-slate-50 text-slate-700">打印 / PDF</button>
+    </div>
+  </div>
+</nav>
+
+<div class="max-w-7xl mx-auto px-5 py-8 flex gap-8">
+
+  <!-- Sidebar TOC -->
+  <aside class="no-print hidden lg:block w-60 shrink-0">
+    <div class="sticky top-20">
+      <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">目录</div>
+      <ul class="space-y-1 text-sm" x-data>
+        <template x-for="item in [
+          {h:'#summary',t:'摘要'},
+          {h:'#sec1',t:'1. 评估维度'},
+          {h:'#sec2',t:'2. 5 阶段工作流'},
+          {h:'#sec3',t:'3. 方法论'},
+          {h:'#sec4',t:'4. 架构风格'},
+          {h:'#sec5',t:'5. 标准/规范'},
+          {h:'#sec6',t:'6. 落地方案'},
+          {h:'#sec7',t:'7. 2025-26 趋势'},
+          {h:'#sec8',t:'8. 起步路线图'},
+          {h:'#sec9',t:'9. 必读清单'},
+          {h:'#sec10',t:'10. 风险与不足'},
+          {h:'#sec11',t:'11. 调研 Metadata'}
+        ]">
+          <li>
+            <a :href="item.h" :class="{'active': activeSection === item.h}"
+               @click="activeSection = item.h"
+               class="nav-link block px-3 py-1.5 rounded text-slate-600 hover:bg-slate-100"
+               x-text="item.t"></a>
+          </li>
+        </template>
+      </ul>
+    </div>
+  </aside>
+
+  <main class="flex-1 min-w-0">
+
+  <!-- Hero / Summary -->
+  <section id="summary" class="section-card">
+    <div class="flex flex-wrap items-center gap-2 mb-4 text-xs">
+      <span class="pill pill-info">0→1 全新设计</span>
+      <span class="pill pill-info">跨软件类型通用</span>
+      <span class="pill pill-muted">82 unique sources</span>
+      <span class="pill pill-muted">High Quality ~67%</span>
+      <span class="pill pill-muted">近 24 月 ~45%</span>
+    </div>
+    <h1 class="text-2xl md:text-3xl text-slate-900 mb-3">大型软件系统架构设计 — 方法论、方法、标准、方案</h1>
+    <div class="text-sm text-slate-500 mb-5">
+      调研日期 2026-05-15 · /survey skill 三方异构搜索(2 Claude + 1 cursor-agent GPT-5.5-medium)
+      + Phase 6 异构终审 Refine→Accept 收敛 · <strong>Verdict: Refine(4 条建议全 accept,Round 1 收敛)</strong>
+    </div>
+    <blockquote class="!my-5">
+      <strong>一句话执行摘要 ——</strong>
+      没有单一"架构方法论"。做大型软件靠一套
+      <strong>5 阶段组合工作流</strong>:EventStorming/DDD 找边界 → C4/arc42 描述 → ADR 留决策 → ATAM/Well-Architected 评质量 → fitness functions 守演进。
+      <strong>架构风格</strong>默认 <em>Modular Monolith</em>,出现明确扩展/团队拓扑信号后再拆微服务。
+      <strong>标准</strong>(ISO 42010 / TOGAF / Well-Architected)分三层使用:描述层、治理层、复查层。
+      <strong>2025-2026 新增</strong>:平台工程 BACK 栈(Backstage Incubating、Crossplane Graduated、Score/Radius 仍 emerging Sandbox)+ AI 改变开发流水线。
+    </blockquote>
+  </section>
+
+  <!-- Section 1: Evaluation Dimensions -->
+  <section id="sec1" class="section-card">
+    <h2 class="text-xl mb-4">1. 研究问题与评估维度 <a href="#sec1" class="anchor-link">#</a></h2>
+    <table>
+      <thead><tr><th class="w-1/4">评估维度</th><th>含义</th></tr></thead>
+      <tbody>
+        <tr><td>完整性</td><td>是否覆盖架构设计全生命周期(需求→设计→评审→演进)</td></tr>
+        <tr><td>可操作性</td><td>架构师是否能直接落地,有清晰步骤/产出物</td></tr>
+        <tr><td>工业认可度</td><td>主流大厂 / 开源社区 / 标准组织是否采用</td></tr>
+        <tr><td>学习曲线</td><td>团队是否容易上手,小团队/大团队差异</td></tr>
+        <tr><td>演进/抗变性</td><td>是否适应业务变化和技术演进,避免过度设计</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Section 2: Core - 5 stage workflow -->
+  <section id="sec2" class="section-card">
+    <h2 class="text-xl mb-2">2. 核心结论:5 阶段工作流 <a href="#sec2" class="anchor-link">#</a></h2>
+    <p class="text-slate-600 text-sm mb-4">三方一致(置信度:<strong>高</strong>)。这 6 个方法不是单选题,是接力分工:</p>
+
+    <div class="mermaid">
+flowchart LR
+    A["阶段1<br/>领域发现<br/><i>DDD / ES</i>"] --> B["阶段2<br/>架构描述<br/><i>C4 / arc42</i>"]
+    B --> C["阶段3<br/>决策固化<br/><i>ADR</i>"]
+    C --> D["阶段4<br/>质量评估<br/><i>ATAM / WA</i>"]
+    D --> E["阶段5<br/>演进守护<br/><i>fitness fn</i>"]
+    classDef stage fill:#ecfdf5,stroke:#10b981,stroke-width:2px,color:#064e3b
+    class A,B,C,D,E stage
+    </div>
+
+    <table class="mt-4">
+      <thead><tr><th>阶段</th><th>目标</th><th>主流方法</th><th>核心产出</th><th>关键引用</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>1. 领域发现</strong></td>
+          <td>划业务边界 + 找事件流</td>
+          <td>DDD 战略设计 + Event Storming</td>
+          <td>Bounded Context Map</td>
+          <td>
+            <a href="https://martinfowler.com/bliki/BoundedContext.html" target="_blank">Fowler BoundedContext</a> ·
+            <a href="https://www.dddcommunity.org/book/implementing-domain-driven-design-by-vaughn-vernon/" target="_blank">Vernon IDDD</a> ·
+            <a href="https://www.eventstorming.com/book/" target="_blank">eventstorming.com</a>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>2. 架构描述</strong></td>
+          <td>让多方读懂同一张图</td>
+          <td>C4 模型 + arc42 文档模板</td>
+          <td>C4 四层图 + arc42 填写</td>
+          <td>
+            <a href="https://c4model.com/introduction" target="_blank">c4model.com</a> ·
+            <a href="https://arc42.org/" target="_blank">arc42.org</a>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>3. 决策固化</strong></td>
+          <td>写下"为什么这么选"</td>
+          <td>ADR (MADR) + Advice Process</td>
+          <td>doc/adr/*.md + AAF</td>
+          <td>
+            <a href="https://martinfowler.com/bliki/ArchitectureDecisionRecord.html" target="_blank">Fowler ADR</a> ·
+            <a href="https://adr.github.io/madr/" target="_blank">MADR</a> ·
+            <a href="https://martinfowler.com/articles/scaling-architecture-conversationally.html" target="_blank">Scaling Architecture Conversationally</a>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>4. 质量评估</strong></td>
+          <td>用场景压测质量属性</td>
+          <td>ATAM (前期) + Well-Architected (持续)</td>
+          <td>风险/敏感/tradeoff 清单 + WA review</td>
+          <td>
+            <strong>主撑:</strong>
+            <a href="https://www.oreilly.com/library/view/software-architecture-in/9780136885979/" target="_blank">Bass/Clements/Kazman 4ed</a> ·
+            <a href="https://www.sei.cmu.edu/documents/629/2000_005_001_13706.pdf" target="_blank">2000 ATAM 原 paper</a> ·
+            <a href="https://docs.aws.amazon.com/wellarchitected/2025-02-25/framework/the-pillars-of-the-framework.html" target="_blank">AWS WA 2025-02-25</a> ·
+            <a href="https://learn.microsoft.com/en-us/azure/well-architected/" target="_blank">Azure WA</a>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>5. 演进守护</strong></td>
+          <td>把架构约束自动化</td>
+          <td>Fitness functions (ArchUnit/jQAssistant)</td>
+          <td>CI 里跑的架构测试</td>
+          <td>
+            <a href="https://www.thoughtworks.com/insights/books/building-evolutionaryarchitectures-second-edition" target="_blank">Ford 演进架构 2ed</a> ·
+            <a href="https://github.com/TNG/ArchUnit" target="_blank">ArchUnit</a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <blockquote class="!mt-5">
+      <strong>关键认知</strong>:DDD/Clean/Hexagonal/C4/arc42/ADR/ATAM 不是 6 个互斥的"架构方法"——它们各管一个阶段。
+      <strong>新人最大误区是把它们当成单选题。</strong>
+    </blockquote>
+  </section>
+
+  <!-- Section 3: Methodology -->
+  <section id="sec3" class="section-card">
+    <h2 class="text-xl mb-4">3. 维度 1:方法论(怎么做) <a href="#sec3" class="anchor-link">#</a></h2>
+
+    <h3 class="text-base text-slate-800 mb-3 mt-2">3.1 分工关系(不要套选一个)</h3>
+    <table>
+      <thead><tr><th>方法</th><th>解决什么</th><th>时机</th></tr></thead>
+      <tbody>
+        <tr><td><strong>DDD 战略设计</strong> <span class="tag">Evans 2003 / Vernon 2013</span></td><td><strong>业务边界</strong> — Bounded Context / Context Map / Anti-Corruption Layer</td><td>项目启动 + 业务复杂度上升</td></tr>
+        <tr><td><strong>DDD 战术设计</strong></td><td><strong>代码组织</strong> — Entity / Value Object / Aggregate / Repository</td><td>进入实现阶段</td></tr>
+        <tr><td><strong>Event Storming</strong> <span class="tag">Brandolini</span></td><td><strong>协作发现</strong> — 橙色便利贴(过去式领域事件)、Pivotal Events</td><td>0→1 启动 1-3 天工作坊</td></tr>
+        <tr><td><strong>Clean Architecture</strong> <span class="tag">Martin 2012</span></td><td><strong>依赖方向</strong> — Dependency Rule</td><td>项目脚手架阶段</td></tr>
+        <tr><td><strong>Hexagonal / Ports &amp; Adapters</strong> <span class="tag">Cockburn 2005</span></td><td><strong>隔离业务</strong> — 业务核心通过端口与外部适配器交互</td><td>同 Clean(同源不同表达)</td></tr>
+        <tr><td><strong>Onion Architecture</strong> <span class="tag">Palermo 2008</span></td><td><strong>同心圆变体</strong></td><td>同 Clean/Hexagonal</td></tr>
+        <tr><td><strong>C4 Model</strong> <span class="tag">Simon Brown</span></td><td><strong>图形沟通</strong> — System Context → Container → Component → Code</td><td>任何"画图给别人看"时刻</td></tr>
+      </tbody>
+    </table>
+    <blockquote>
+      Clean / Hexagonal / Onion 三者本质相同(同心圆 / 六边形 / 洋葱),都是"依赖向内,业务核心独立于框架"。任选其一作团队默认即可。<br/>
+      Hexagonal 原文镜像:<a href="https://alistaircockburn.com/Articles/Hexagonal-Architecture" target="_blank">alistaircockburn.com</a>(原 alistair.cockburn.us 偶发不可达)
+    </blockquote>
+
+    <h3 class="text-base text-slate-800 mb-3 mt-6">3.2 标准组合串</h3>
+    <p class="text-slate-600 text-sm mb-3">实战 0→1 组合(有 13.7k stars .NET 参考实现验证):</p>
+    <div class="mermaid">
+flowchart LR
+    A["Event Storming<br/>工作坊"] --> B["DDD 战略<br/>划 BC"]
+    B --> C["Clean / Hexagonal<br/>战术"]
+    C --> D["C4 描述<br/>Container = 部署单元"]
+    D --> E["ArchUnit CI<br/>测试"]
+    E -.演进.-> B
+    classDef step fill:#eff6ff,stroke:#3b82f6,stroke-width:1.5px,color:#1e3a8a
+    class A,B,C,D,E step
+    </div>
+    <div class="mt-4">
+      <strong class="text-sm">参考实现:</strong>
+      <ul class="list-disc list-inside text-sm space-y-1 mt-2 text-slate-700">
+        <li>.NET: <a href="https://github.com/kgrzybek/modular-monolith-with-ddd" target="_blank">kgrzybek/modular-monolith-with-ddd</a> (13.7k stars)</li>
+        <li>Java: <a href="https://github.com/ddd-by-examples/library" target="_blank">ddd-by-examples/library</a>(含 ArchUnit 验证 BC 边界)</li>
+        <li>Java: <a href="https://github.com/xsreality/spring-modulith-with-ddd" target="_blank">Spring Modulith + JMolecules</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Section 4: Architecture Style -->
+  <section id="sec4" class="section-card">
+    <h2 class="text-xl mb-4">4. 维度 2:架构风格(用什么) <a href="#sec4" class="anchor-link">#</a></h2>
+
+    <h3 class="text-base text-slate-800 mb-3">4.1 选型决策矩阵</h3>
+    <table>
+      <thead><tr><th>风格</th><th>起步成本</th><th>团队复杂度</th><th>运维复杂度</th><th>演进难度</th><th>0→1 推荐场景</th></tr></thead>
+      <tbody>
+        <tr><td>单体 (Monolith)</td><td><span class="pill pill-ok">低</span></td><td>1-5 人</td><td>低</td><td>拆分难</td><td>功能验证期</td></tr>
+        <tr class="bg-emerald-50/40"><td><strong>模块化单体 (Modular Monolith)</strong> ✓</td><td><span class="pill pill-ok">低</span></td><td>5-30 人</td><td>低</td><td>易拆</td><td><strong>大多数 0→1 默认值</strong></td></tr>
+        <tr><td>粗粒度 SOA / 内部服务</td><td><span class="pill pill-warn">中</span></td><td>30-100 人</td><td>中</td><td>中</td><td>多团队但未到全微服务</td></tr>
+        <tr><td>微服务</td><td><span class="pill pill-warn">高</span></td><td>100+ 人</td><td>高</td><td>易演进但贵</td><td>团队边界清晰、运维成熟</td></tr>
+        <tr><td>Serverless / FaaS</td><td>中(锁定)</td><td>任意</td><td>由 vendor 承担</td><td>中</td><td>突发流量、ETL、glue</td></tr>
+        <tr><td>事件驱动 (EDA)</td><td>中-高</td><td>中-大</td><td>中-高</td><td>解耦好</td><td>异步业务、高吞吐数据流</td></tr>
+        <tr><td>CQRS + Event Sourcing</td><td><span class="pill pill-warn">高</span></td><td>中-大</td><td>高</td><td>灵活</td><td>强审计、读写不对称</td></tr>
+      </tbody>
+    </table>
+    <p class="text-xs text-slate-500 mt-2">✓ = 三方一致推荐的 0→1 默认起点</p>
+
+    <h3 class="text-base text-slate-800 mb-3 mt-6">4.2 关键论断:微服务不是起步模板</h3>
+    <ul class="list-disc list-inside text-sm space-y-1 text-slate-700">
+      <li><a href="https://martinfowler.com/bliki/MonolithFirst.html" target="_blank">Fowler "MonolithFirst" (2015)</a> — <em>"you shouldn't start a new project with microservices"</em>(原文 verified)</li>
+      <li><a href="https://martinfowler.com/bliki/MicroservicePremium.html" target="_blank">Fowler "Microservice Premium"</a> — 微服务额外成本(部署/监控/分布式/最终一致)</li>
+      <li><a href="https://www.thoughtworks.com/en-us/insights/blog/microservices/modular-monolith-better-way-build-software" target="_blank">Thoughtworks Modular Monolith</a> — 明确 0→1 默认值</li>
+      <li><a href="https://www.infoq.com/articles/monolith-versus-microservices/" target="_blank">InfoQ "False Dichotomy"</a> — Segment 反向迁回单体</li>
+      <li><a href="https://dora.dev/research/2024/dora-report/" target="_blank">DORA 2024</a> — loosely-coupled 是预测因子,<strong>不等于</strong>必须微服务</li>
+    </ul>
+
+    <h3 class="text-base text-slate-800 mb-3 mt-6">4.3 何时拆微服务的客观信号</h3>
+    <p class="text-sm text-slate-600 mb-3">按 <a href="https://microservices.io/patterns/" target="_blank">microservices.io patterns</a> / Sam Newman《Monolith to Microservices》:</p>
+    <ol class="list-decimal list-inside text-sm space-y-1 text-slate-700">
+      <li><strong>团队数量 &gt; 4</strong>(康威定律)</li>
+      <li><strong>部署节奏不一致</strong></li>
+      <li><strong>扩展形状不一致</strong></li>
+      <li><strong>业务边界完全稳定</strong></li>
+    </ol>
+    <p class="text-sm text-slate-700 mt-3">不满足任一 → 留在 Modular Monolith。</p>
+  </section>
+
+  <!-- Section 5: Standards -->
+  <section id="sec5" class="section-card">
+    <h2 class="text-xl mb-4">5. 维度 3:标准/规范(对照什么) <a href="#sec5" class="anchor-link">#</a></h2>
+
+    <h3 class="text-base text-slate-800 mb-3">5.1 三层使用框架</h3>
+    <pre class="codeblk">描述层  →  ISO/IEC/IEEE 42010:2022      (架构描述应该有什么)
+治理层  →  TOGAF 10 ADM                 (企业级架构治理流程)
+复查层  →  AWS/Azure/GCP Well-Architected (生产质量 checklist)
+分类层  →  Zachman Framework            (企业架构本体论,非方法)</pre>
+
+    <h3 class="text-base text-slate-800 mb-3 mt-6">5.2 各标准的精准定位</h3>
+    <table>
+      <thead><tr><th>标准</th><th>2026 状态</th><th>定位</th><th>适用</th><th>引用</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><strong>ISO/IEC/IEEE 42010:2022</strong></td>
+          <td><span class="pill pill-ok">现行</span> 2022-11 第 2 版</td>
+          <td><strong>vocabulary 标准</strong>——定义 viewpoint/ADL/ADF,不规定方法/流程/notation</td>
+          <td>写架构文档前对照术语</td>
+          <td>
+            <a href="https://www.iso.org/standard/74393.html" target="_blank">iso.org/74393</a>(常 403) ·
+            <a href="https://standards.ieee.org/ieee/42010/6846/" target="_blank">IEEE 42010</a> ·
+            <a href="http://www.iso-architecture.org/42010/getting-started.html" target="_blank">iso-architecture.org</a>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>TOGAF 10</strong></td>
+          <td><span class="pill pill-ok">现行</span> 2022 / 2025 corrigendum</td>
+          <td><strong>企业架构方法论</strong>——8 阶段 ADM,150,000+ 持证</td>
+          <td>企业级长生命周期。互联网产品不必上</td>
+          <td>
+            <a href="https://www.opengroup.org/togaf" target="_blank">opengroup TOGAF</a> ·
+            <a href="https://blog.opengroup.org/2025/07/01/navigating-the-togaf-standard-10th-edition-updates-and-insights/" target="_blank">2025 updates</a>
+          </td>
+        </tr>
+        <tr>
+          <td><strong>Zachman Framework</strong></td>
+          <td><span class="pill pill-ok">现行</span> 本体论</td>
+          <td><strong>企业架构本体论</strong>——明确<em>不是</em>方法</td>
+          <td>大型组织盘点既有系统</td>
+          <td><a href="https://zachman-feac.com/zachman/about-the-zachman-framework" target="_blank">zachman-feac</a></td>
+        </tr>
+        <tr>
+          <td>IEEE 1471</td>
+          <td><span class="pill pill-muted">已被取代</span></td>
+          <td>历史</td>
+          <td>看老文档时</td>
+          <td>(合并入 42010)</td>
+        </tr>
+        <tr>
+          <td><strong>AWS Well-Architected 2025</strong></td>
+          <td><span class="pill pill-ok">2025-02-25 更新</span></td>
+          <td><strong>质量 checklist</strong>——6 支柱</td>
+          <td>AWS 上跑的系统</td>
+          <td><a href="https://docs.aws.amazon.com/wellarchitected/2025-02-25/framework/the-pillars-of-the-framework.html" target="_blank">AWS WA</a></td>
+        </tr>
+        <tr>
+          <td><strong>Azure Well-Architected</strong></td>
+          <td><span class="pill pill-ok">2026 持续更新</span></td>
+          <td>同 6 支柱 + AI workload</td>
+          <td>Azure 上跑</td>
+          <td><a href="https://learn.microsoft.com/en-us/azure/well-architected/" target="_blank">learn.microsoft.com</a></td>
+        </tr>
+        <tr>
+          <td><strong>Google Cloud Architecture Framework</strong></td>
+          <td><span class="pill pill-ok">2025-2026 更新</span></td>
+          <td>6 支柱 + AI/ML 视角</td>
+          <td>GCP 上跑</td>
+          <td><a href="https://cloud.google.com/architecture/framework" target="_blank">cloud.google.com</a></td>
+        </tr>
+        <tr>
+          <td><strong>SEI ATAM</strong></td>
+          <td><span class="pill pill-ok">2000 提出,持续</span></td>
+          <td><strong>方法</strong>——3-4 天结构化评估</td>
+          <td>重大架构选型节点</td>
+          <td>
+            <a href="https://www.oreilly.com/library/view/software-architecture-in/9780136885979/" target="_blank">Bass 4ed</a> ·
+            <a href="https://www.sei.cmu.edu/documents/629/2000_005_001_13706.pdf" target="_blank">2000 paper</a> ·
+            <a href="https://sei.cmu.edu/library/architecture-tradeoff-analysis-method-collection" target="_blank">SEI ATAM</a>
+          </td>
+        </tr>
+        <tr>
+          <td>SEI CBAM</td>
+          <td><span class="pill pill-ok">现行</span></td>
+          <td>ATAM 经济性扩展</td>
+          <td>多方案排序</td>
+          <td><a href="https://www.sei.cmu.edu/library/cost-benefit-analysis-method-cbam/" target="_blank">SEI CBAM</a></td>
+        </tr>
+        <tr>
+          <td>ATRAF (2025-05)</td>
+          <td><span class="pill pill-info">学术</span></td>
+          <td>ATAM 学术演进</td>
+          <td>学术兴趣,未广泛工业化</td>
+          <td><a href="https://arxiv.org/abs/2505.00688" target="_blank">arxiv 2505.00688</a></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 class="text-base text-slate-800 mb-3 mt-6">5.3 0→1 该用哪个</h3>
+    <ul class="list-disc list-inside text-sm space-y-1 text-slate-700">
+      <li><strong>不上 TOGAF</strong> —— 除非企业级 IT 治理(银行核心、政企),互联网/SaaS 不需要</li>
+      <li><strong>必读 ISO 42010 一遍</strong> —— 理解 viewpoint 概念后再画 C4 和 arc42 就清晰</li>
+      <li><strong>选定一家云做 Well-Architected</strong> —— AWS/Azure/GCP 任选,作为持续 review checklist</li>
+      <li><strong>关键选型节点上一次 ATAM</strong> —— 3 天工作坊压测核心质量属性</li>
+      <li><strong>Zachman 看一眼就好</strong> —— 本体论,做盘点,不直接用于新项目</li>
+    </ul>
+  </section>
+
+  <!-- Section 6: Landing Plan -->
+  <section id="sec6" class="section-card">
+    <h2 class="text-xl mb-4">6. 维度 4:落地方案(架构师怎么干) <a href="#sec6" class="anchor-link">#</a></h2>
+
+    <h3 class="text-base text-slate-800 mb-3">6.1 0→1 架构师每周工作日历</h3>
+    <table>
+      <thead><tr><th class="w-28">时间</th><th>活动</th><th>产出物</th><th>工具/模板</th></tr></thead>
+      <tbody>
+        <tr><td>项目启动周</td><td>Event Storming workshop (Big Picture + Process Level)</td><td>事件墙 / Pivotal Events</td><td>真墙+便利贴 或 <a href="https://www.eventstorming.com/book/" target="_blank">Miro template</a></td></tr>
+        <tr><td>启动周</td><td>DDD 战略:划 Bounded Context</td><td>Context Map</td><td>白板 → arc42 §3</td></tr>
+        <tr><td>W1-W2</td><td>写 arc42 §1-§4</td><td>arc42.adoc 初稿</td><td><a href="https://github.com/arc42/arc42-template" target="_blank">arc42-template</a></td></tr>
+        <tr><td>W2-W3</td><td>用 Structurizr DSL / Likec4 画 C4 四层</td><td>workspace.dsl</td><td><a href="https://docs.structurizr.com/dsl" target="_blank">Structurizr DSL</a> · <a href="https://likec4.dev/" target="_blank">Likec4</a></td></tr>
+        <tr><td>持续</td><td>重大决策写 ADR</td><td>doc/adr/*.md</td><td><a href="https://adr.github.io/madr/" target="_blank">MADR</a> · <a href="https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions" target="_blank">Nygard 原文</a></td></tr>
+        <tr><td>每周</td><td>Architecture Advisory Forum 1h</td><td>周会纪要</td><td><a href="https://martinfowler.com/articles/scaling-architecture-conversationally.html" target="_blank">Advice Process</a></td></tr>
+        <tr><td>选型节点</td><td>ATAM workshop 3-4 天</td><td>risk/sensitivity/tradeoff 报告</td><td>Bass 4ed 第三部分</td></tr>
+        <tr><td>每月</td><td>Well-Architected review</td><td>review 结果</td><td>云厂商工具</td></tr>
+        <tr><td>每个 PR</td><td>fitness functions CI</td><td>红绿测试</td><td><a href="https://github.com/TNG/ArchUnit" target="_blank">ArchUnit</a> · <a href="https://github.com/BenMorris/NetArchTest" target="_blank">NetArchTest</a> · <a href="https://github.com/jQAssistant/jqassistant" target="_blank">jQAssistant</a></td></tr>
+        <tr><td>每季度</td><td>架构演进路线图复盘</td><td>更新 arc42 §11</td><td><a href="https://www.thoughtworks.com/insights/books/building-evolutionaryarchitectures-second-edition" target="_blank">演进架构 2ed</a></td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="text-base text-slate-800 mb-3 mt-6">6.2 六大产出物模板</h3>
+    <table>
+      <thead><tr><th>产出物</th><th>用途</th><th>模板/工具</th><th>篇幅</th></tr></thead>
+      <tbody>
+        <tr><td><strong>ADR</strong></td><td>单个架构决策</td><td>MADR / Y-Statement / Nygard 4-section</td><td>1-2 页</td></tr>
+        <tr><td><strong>arc42 文档</strong></td><td>完整架构描述(12 章)</td><td><a href="https://github.com/arc42/arc42-template" target="_blank">arc42-template</a> AsciiDoc</td><td>20-50 页</td></tr>
+        <tr><td><strong>C4 图</strong></td><td>四层架构图</td><td><a href="https://docs.structurizr.com/dsl" target="_blank">Structurizr DSL</a> / <a href="https://likec4.dev/" target="_blank">Likec4</a></td><td>4 张图起步</td></tr>
+        <tr><td><strong>Design Doc / RFC</strong></td><td>大特性设计提案</td><td>Amazon 6-pager / Google Design Doc</td><td>5-15 页</td></tr>
+        <tr><td><strong>fitness functions</strong></td><td>CI 架构断言</td><td>ArchUnit / NetArchTest / jQAssistant</td><td>测试代码</td></tr>
+        <tr><td><strong>Tech Radar (内部)</strong></td><td>团队级技术选型</td><td><a href="https://www.thoughtworks.com/radar/byor" target="_blank">Thoughtworks BYOR</a></td><td>季度更新</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="text-base text-slate-800 mb-3 mt-6">6.3 ADR 实践要点</h3>
+    <ul class="list-disc list-inside text-sm space-y-1.5 text-slate-700">
+      <li>仓库 <code>doc/adr/</code>,文件名 <code>0001-use-postgres.md</code></li>
+      <li>状态:proposed → accepted → superseded(by 0042)</li>
+      <li><strong>只记重大决策</strong>——记 PR review 级别小事会让 ADR 失去权威</li>
+      <li>配 <a href="https://martinfowler.com/articles/scaling-architecture-conversationally.html" target="_blank">Advice Process</a>:<em>"anyone can make an architectural decision"</em>,前提是<em>征询过受影响方和相关专家</em>(原文 verified)</li>
+      <li>配 1h/周 AAF(Architecture Advisory Forum)</li>
+      <li>工具:<a href="https://github.com/joelparkerhenderson/architecture-decision-record" target="_blank">joelparkerhenderson/ADR</a> + <a href="https://github.com/adr/madr" target="_blank">adr/madr</a></li>
+    </ul>
+  </section>
+
+  <!-- Section 7: 2025-2026 Trends -->
+  <section id="sec7" class="section-card">
+    <h2 class="text-xl mb-4">7. 2025-2026 新趋势 <a href="#sec7" class="anchor-link">#</a></h2>
+
+    <h3 class="text-base text-slate-800 mb-3">7.1 Platform Engineering "BACK Stack"
+      <span class="text-xs font-normal text-slate-500">— 分层成熟度(Phase 6 终审建议)</span>
+    </h3>
+    <table>
+      <thead><tr><th>工具</th><th>CNCF 成熟度</th><th>状态</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Backstage</strong></td><td><span class="pill pill-info">Incubating</span> v1.50+ 2026</td><td>已工业化</td></tr>
+        <tr><td><strong>Argo CD</strong></td><td><span class="pill pill-ok">Graduated</span></td><td>已工业化</td></tr>
+        <tr><td><strong>Crossplane</strong></td><td><span class="pill pill-ok">Graduated 2025-11-06</span> ✓</td><td>已工业化(Nike/NASA/SAP/IBM)</td></tr>
+        <tr><td><strong>Kyverno</strong></td><td><span class="pill pill-ok">Graduated</span></td><td>已工业化</td></tr>
+        <tr class="bg-amber-50/40"><td><strong>Score</strong></td><td><span class="pill pill-warn">Sandbox</span> emerging</td><td><strong>尚未工业化,谨慎</strong></td></tr>
+        <tr class="bg-amber-50/40"><td><strong>Radius</strong></td><td><span class="pill pill-warn">Sandbox</span> emerging</td><td><strong>尚未工业化,谨慎</strong></td></tr>
+        <tr><td>KubeVela</td><td><span class="pill pill-info">Incubating</span></td><td>区域性采用</td></tr>
+      </tbody>
+    </table>
+    <blockquote>
+      <strong>关键 caveat</strong>(Phase 6 终审 incorporated):Score / Radius 仍是 CNCF Sandbox,
+      <strong>0→1 不应作为核心依赖,只能作为 emerging 候选评估</strong>。
+      Crossplane / Backstage 已经过 CNCF 治理流程认证,可放心采用。
+    </blockquote>
+    <div class="text-sm text-slate-700">
+      <strong>参考蓝图:</strong>
+      <ul class="list-disc list-inside space-y-1 mt-2">
+        <li><a href="https://github.com/Azure-Samples/aks-platform-engineering" target="_blank">Azure-Samples/aks-platform-engineering</a></li>
+        <li><a href="https://github.com/crossplane/crossplane/releases/tag/v2.0.0" target="_blank">Crossplane v2.0 release</a>(2025-08-14)</li>
+        <li><a href="https://opensource.microsoft.com/blog/2025/06/30/expanding-platform-engineering-capabilities-with-radius-resource-types" target="_blank">Radius Resource Types blog (2025-06-30)</a></li>
+      </ul>
+    </div>
+
+    <h3 class="text-base text-slate-800 mb-3 mt-6">7.2 AI 改变架构设计</h3>
+    <ul class="list-disc list-inside text-sm space-y-2 text-slate-700">
+      <li><a href="https://dora.dev/research/2024/dora-report/" target="_blank"><strong>DORA 2024</strong></a>:AI 提升个人开发者生产力,但<strong>降低</strong>交付稳定性和吞吐 → fitness functions + 小批次更关键</li>
+      <li>
+        <a href="https://www.thoughtworks.com/content/dam/thoughtworks/documents/radar/2025/11/tr_technology_radar_vol_33_en.pdf" target="_blank"><strong>ThoughtWorks Tech Radar Vol.33 (2025-11)</strong></a>:
+        "anchoring coding agents to reference applications via MCP servers" 成为约束 AI 沿架构走的方法
+        <div class="ml-5 mt-2 p-3 bg-amber-50 border-l-4 border-amber-400 rounded-r text-sm">
+          <strong>⚠ Caveat</strong>(Phase 6 终审 incorporated):同雷达明确警告
+          <a href="https://www.thoughtworks.com/radar/techniques/mcp-by-default" target="_blank"><strong>"MCP by default" 反模式</strong></a> —
+          <em>"We caution against using MCP by default. ... every protocol layer between an agent and an API loses fidelity"</em>。
+          不要把 MCP 当默认集成层。
+        </div>
+      </li>
+      <li><strong>LLM 辅助 ATAM</strong> (<a href="https://arxiv.org/abs/2506.00150" target="_blank">arxiv 2506.00150</a>, 2025-05):MS Copilot 在 ATAM 场景生成准确率超过学生评估者</li>
+      <li><strong>AgentArcEval</strong> (<a href="https://arxiv.org/abs/2510.21031" target="_blank">arxiv 2510.21031</a>, 2025-10):ATAM 扩展到 foundation model agents</li>
+      <li><a href="https://qconsf.com/training/nov2025/platform-engineering-2025-factoring-ai-every-component-platform" target="_blank"><strong>QCon SF 2025 platform engineering workshop</strong></a>:AI/GPU 改变平台工程、可观测、调度、合规</li>
+    </ul>
+
+    <h3 class="text-base text-slate-800 mb-3 mt-6">7.3 架构图的 "AI-readable" 演化</h3>
+    <ul class="list-disc list-inside text-sm space-y-1 text-slate-700">
+      <li><a href="https://likec4.dev/" target="_blank">Likec4</a> — 提供 MCP / API,让 AI 直接读架构模型(Agent X 训练数据后独有发现)</li>
+      <li>Spotify 的 C4 自动可视化路径(<a href="https://www.infoq.com/news/2022/07/spotify-system-model-c4/" target="_blank">InfoQ 2022</a>)</li>
+    </ul>
+  </section>
+
+  <!-- Section 8: Roadmap -->
+  <section id="sec8" class="section-card">
+    <h2 class="text-xl mb-4">8. 0→1 推荐路线图(8 周起步) <a href="#sec8" class="anchor-link">#</a></h2>
+
+    <div class="bg-slate-50 border border-slate-200 rounded-lg p-5">
+      <div class="timeline-row">
+        <div class="timeline-week">W0 -2</div>
+        <div>
+          <div class="font-semibold text-slate-800 mb-1">架构师准备</div>
+          <ul class="text-sm text-slate-600 list-disc list-inside space-y-0.5">
+            <li>Bass/Clements/Kazman《Software Architecture in Practice》4ed 前 5 章</li>
+            <li>Vernon《Implementing DDD》战略部分</li>
+            <li>c4model.com + arc42.org 各 1h</li>
+          </ul>
+        </div>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-week">W1</div>
+        <div>
+          <div class="font-semibold text-slate-800 mb-1">Event Storming 工作坊</div>
+          <ul class="text-sm text-slate-600 list-disc list-inside space-y-0.5">
+            <li>Big Picture (1 天) → Process Level (1 天)</li>
+            <li>产出:事件墙、Pivotal Events、初步 BC 草图</li>
+          </ul>
+        </div>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-week">W2-W3</div>
+        <div>
+          <div class="font-semibold text-slate-800 mb-1">架构描述初稿</div>
+          <ul class="text-sm text-slate-600 list-disc list-inside space-y-0.5">
+            <li>DDD Context Map → arc42 §3-§4</li>
+            <li>Structurizr DSL 写 C4 L1+L2</li>
+            <li>第一个 ADR (0001 选语言/平台)</li>
+          </ul>
+        </div>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-week">W4</div>
+        <div>
+          <div class="font-semibold text-slate-800 mb-1">关键选型 ATAM</div>
+          <ul class="text-sm text-slate-600 list-disc list-inside space-y-0.5">
+            <li>准备质量属性场景 (QAS)</li>
+            <li>3 天 workshop 找 risks/sensitivity/tradeoff</li>
+            <li>产出 ADR 0002-0005</li>
+          </ul>
+        </div>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-week">W5-W6</div>
+        <div>
+          <div class="font-semibold text-slate-800 mb-1">脚手架 + fitness functions</div>
+          <ul class="text-sm text-slate-600 list-disc list-inside space-y-0.5">
+            <li>按 Clean/Hexagonal 起项目骨架(参考 kgrzybek/modular-monolith-with-ddd)</li>
+            <li>ArchUnit/NetArchTest 把 BC 边界、依赖方向写成 CI 测试</li>
+            <li>选定云的 Well-Architected lens 跑第一次 review</li>
+          </ul>
+        </div>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-week">W7+</div>
+        <div>
+          <div class="font-semibold text-slate-800 mb-1">持续节奏</div>
+          <ul class="text-sm text-slate-600 list-disc list-inside space-y-0.5">
+            <li>每周 1h AAF</li>
+            <li>每月 WA review</li>
+            <li>每个重大决策一个 ADR</li>
+            <li>每季度更新 arc42 §11 + 演进 backlog</li>
+            <li>PR 必须过 fitness functions</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="text-base text-slate-800 mb-3 mt-6">何时分支到具体类型方法论</h3>
+    <ul class="list-disc list-inside text-sm space-y-1 text-slate-700">
+      <li>团队过 100 人 / 多业务线 → 加 TOGAF EA 治理</li>
+      <li>强合规(金融/医疗)→ 加 ISO 27001 / SOC2 lens + 安全架构评估</li>
+      <li>数据/AI 平台型 → 引入 Data Mesh + Team Topologies</li>
+      <li>互联网 SaaS 规模 → 引入 CNCF 全栈 + DORA 4 指标度量</li>
+    </ul>
+  </section>
+
+  <!-- Section 9: Must-Read -->
+  <section id="sec9" class="section-card">
+    <h2 class="text-xl mb-4">9. 必读清单 <a href="#sec9" class="anchor-link">#</a></h2>
+
+    <h3 class="text-base text-slate-800 mb-3">9.1 必读书(按优先级)</h3>
+    <table>
+      <thead><tr><th class="w-8">#</th><th>书</th><th>作者</th><th>时点</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><em>Software Architecture in Practice</em> 4ed (2021)</td><td>Bass / Clements / Kazman</td><td><strong>一切之前</strong>,SEI 经典</td></tr>
+        <tr><td>2</td><td><em>Implementing Domain-Driven Design</em> (2013)</td><td>Vaughn Vernon</td><td>写 BC 之前</td></tr>
+        <tr><td>3</td><td><em>Fundamentals of Software Architecture</em> (2020)</td><td>Mark Richards / Neal Ford</td><td>风格选型前</td></tr>
+        <tr><td>4</td><td><em>Software Architecture: The Hard Parts</em> (2021-22)</td><td>Ford / Richards</td><td>拆服务之前</td></tr>
+        <tr><td>5</td><td><em>Building Evolutionary Architectures</em> 2ed (2023)</td><td>Ford / Parsons / Kua</td><td>fitness functions 实操</td></tr>
+        <tr><td>6</td><td><em>Monolith to Microservices</em> (2019)</td><td>Sam Newman</td><td>真要拆时</td></tr>
+        <tr><td>7</td><td><em>Team Topologies</em> (2019)</td><td>Skelton / Pais</td><td>组织 + 架构对齐</td></tr>
+        <tr><td>8</td><td><em>Building Microservices</em> 2ed (2021)</td><td>Sam Newman</td><td>真做微服务</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="text-base text-slate-800 mb-3 mt-6">9.2 必读在线资源</h3>
+    <ul class="list-disc list-inside text-sm space-y-1 text-slate-700">
+      <li><a href="https://martinfowler.com/" target="_blank">martinfowler.com</a> — 几乎所有架构概念的权威定义</li>
+      <li><a href="https://microservices.io/patterns/" target="_blank">microservices.io</a> — Chris Richardson 微服务 pattern language</li>
+      <li><a href="https://arc42.org/" target="_blank">arc42.org</a> — 免费模板 + 文档结构标准(2025 v9)</li>
+      <li><a href="https://c4model.com/" target="_blank">c4model.com</a> — Simon Brown 官方</li>
+      <li><a href="https://www.thoughtworks.com/radar" target="_blank">ThoughtWorks Tech Radar</a> — 每季度更新</li>
+      <li><a href="https://dora.dev/research/" target="_blank">DORA Research</a> — 工程效能实证</li>
+      <li><a href="https://www.infoq.com/architecture-design/" target="_blank">InfoQ Architecture</a> — 业界趋势</li>
+    </ul>
+
+    <h3 class="text-base text-slate-800 mb-3 mt-6">9.3 标准文档</h3>
+    <ul class="list-disc list-inside text-sm space-y-1 text-slate-700">
+      <li><a href="https://www.iso.org/standard/74393.html" target="_blank">ISO/IEC/IEEE 42010:2022</a>(或 <a href="https://standards.ieee.org/ieee/42010/6846/" target="_blank">IEEE 镜像</a>,<a href="http://www.iso-architecture.org/42010/getting-started.html" target="_blank">iso-architecture.org</a>)— 通读一遍</li>
+      <li><a href="https://www.opengroup.org/togaf" target="_blank">TOGAF 10</a> — 企业级才用,先看 ADM 章节</li>
+      <li>AWS / Azure / GCP Well-Architected — 选定云后通读 6 支柱</li>
+    </ul>
+  </section>
+
+  <!-- Section 10: Risks -->
+  <section id="sec10" class="section-card">
+    <h2 class="text-xl mb-4">10. 待验证风险与不足 <a href="#sec10" class="anchor-link">#</a></h2>
+    <table>
+      <thead><tr><th class="w-1/2">风险点</th><th>验证方法</th></tr></thead>
+      <tbody>
+        <tr><td>4 维度组合工作流在具体团队的可操作性</td><td>选 1 个小模块跑完整流程 1 次</td></tr>
+        <tr><td>Modular Monolith 默认起步是否适合扩展形状</td><td>用 ATAM 跑一次 QAS,验证 5 年增长预测</td></tr>
+        <tr><td>BACK Stack 对小团队是否过重</td><td>5-10 人团队先用 GitHub Actions + 简单 IaC</td></tr>
+        <tr><td>TOGAF 是否真有用于互联网产品</td><td>默认 No,除非企业级 IT 治理刚需</td></tr>
+        <tr><td>AI 工具(MCP / coding agents)如何嵌入架构治理</td><td>关注 Tech Radar Vol.33+ emerging;实验 Likec4 MCP — <strong>但不 MCP by default</strong></td></tr>
+        <tr>
+          <td><strong>OSS 生态变化风险</strong>(Phase 6 终审 incorporated)</td>
+          <td>
+            关键平台/工具的:
+            <ol class="list-decimal list-inside mt-1 space-y-0.5 text-sm">
+              <li><strong>License 突变</strong>(如 <a href="https://opentofu.org/blog/opentofu-announces-fork-of-terraform/" target="_blank">Terraform → BSL 2023 触发 OpenTofu fork</a>)</li>
+              <li><strong>Maintainer 离职 / 供应链攻击</strong>(如 <a href="https://openssf.org/blog/2024/03/30/xz-backdoor-cve-2024-3094" target="_blank">XZ Utils 2024 backdoor CVE-2024-3094</a>)</li>
+              <li><strong>CNCF 项目降级 / 停滞</strong></li>
+              <li><strong>核心 maintainer 公司收购</strong></li>
+            </ol>
+            → 季度审视一次依赖清单的健康度,关键工具保持 fork 能力
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <details class="mt-4 bg-slate-50 border border-slate-200 rounded-lg p-4">
+      <summary class="font-semibold text-slate-800">调研不足说明</summary>
+      <ul class="list-disc list-inside text-sm space-y-1 mt-3 text-slate-700">
+        <li>Clean / Hexagonal / Onion 三者细粒度对比未深入(本质同源,实际无需深究)</li>
+        <li>SOA / EDA / Serverless 选型决策深度浅于 Monolith vs Microservices(焦点在主流分歧)</li>
+        <li>安全/合规架构(零信任、ISO 27001 集成)未覆盖——非本次 Brief 范围</li>
+      </ul>
+    </details>
+  </section>
+
+  <!-- Section 11: Metadata -->
+  <section id="sec11" class="section-card">
+    <h2 class="text-xl mb-4">11. 调研 Metadata <a href="#sec11" class="anchor-link">#</a></h2>
+    <div class="grid md:grid-cols-2 gap-4 text-sm">
+      <div class="bg-slate-50 border border-slate-200 rounded p-4">
+        <div class="font-semibold text-slate-800 mb-2">三方搜索</div>
+        <div class="text-slate-600">Agent A (Claude 主流, 28) + Agent B (Claude 实现, 27) + Agent X (cursor-agent 异构, 27) = <strong>82 unique sources</strong></div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded p-4">
+        <div class="font-semibold text-slate-800 mb-2">Source 质量分布</div>
+        <div class="text-slate-600">High ~67% · Medium ~33% · Low ~0%</div>
+        <div class="text-slate-600 mt-1">近 24 月源:~45% · Primary source:~70%</div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded p-4">
+        <div class="font-semibold text-slate-800 mb-2">Phase 2.5 Reflection Gate</div>
+        <div class="text-slate-600">8/8 子问题覆盖 ✓ · 7 大关键 claim 全部 ≥3 独立 source ✓ · 无 vendor-only claim · <strong>追搜决策:No</strong></div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded p-4">
+        <div class="font-semibold text-slate-800 mb-2">Phase 5.5 Citation Health</div>
+        <div class="text-slate-600 text-xs">
+          Layer A: 61 URLs / 60 ok / 1 dead = <strong>1.6% PASS</strong><br/>
+          Layer B: 6 抽样 → 4 supported / 1 partial / 1 inaccessible / <strong>0 not-supported PASS</strong>
+        </div>
+      </div>
+      <div class="bg-emerald-50 border border-emerald-200 rounded p-4">
+        <div class="font-semibold text-emerald-900 mb-2">Phase 6 异构终审 Verdict</div>
+        <div class="text-emerald-800"><strong>Refine</strong> · Round 1 自动收敛(4/4 建议 accept,无需 Round 2/3)· 人类介入:无</div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded p-4">
+        <div class="font-semibold text-slate-800 mb-2">Agent X 独有发现(已 incorporated)</div>
+        <div class="text-slate-600 text-xs">Score (Sandbox)、Radius Resource Types (Sandbox)、Crossplane v2.0、QCon SF 2025、Likec4 MCP、AWS WA 2025-02-25</div>
+      </div>
+    </div>
+
+    <details class="mt-6 bg-white border border-slate-200 rounded-lg p-5">
+      <summary class="font-semibold text-slate-800 text-base">Phase 6 辩论历史 · Round 1 主 agent 判断矩阵</summary>
+      <table class="mt-4">
+        <thead><tr><th>建议</th><th class="w-24">立场</th><th>论据 / 证据</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>1. BACK Stack 工具分层:Crossplane (Graduated) 与 Score/Radius (Sandbox) 区分</td>
+            <td><span class="pill pill-ok">accept</span></td>
+            <td>curl 验证 CNCF 项目页确实把 Score/Radius 列在 sandbox-projects;此建议提高 0→1 决策精度,直接 incorporate 到 §7.1</td>
+          </tr>
+          <tr>
+            <td>2. 待验证风险加 OSS 生态变化(license/maintainer/supply-chain)</td>
+            <td><span class="pill pill-ok">accept</span></td>
+            <td>Terraform BSL fork (2023) 和 XZ Utils CVE-2024-3094 (2024-03) 是公开 well-documented 事件;reviewer URL 真实可访问;直接 incorporate 到 §10</td>
+          </tr>
+          <tr>
+            <td>3. Citation caveat 落到正文(Cockburn 镜像 / ATAM 主撑改 Bass 书 / ISO 42010 备用引用)</td>
+            <td><span class="pill pill-ok">accept</span></td>
+            <td>3 个备用 URL 经 curl 验证均 200;符合 Phase 5.5 已识别的弱点;直接 incorporate 到 §3.1/§2/§5.2</td>
+          </tr>
+          <tr>
+            <td>4. MCP caveat:Thoughtworks "MCP by default" 警告</td>
+            <td><span class="pill pill-ok">accept</span></td>
+            <td>curl 验证 thoughtworks.com/radar/techniques/mcp-by-default 真实,内容明确警告 "We caution against using MCP by default";加 1 句 caveat 到 §7.2</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="text-sm text-slate-500 mt-3">Round 2/3:<strong>无</strong>(Round 1 全 accept 直接收敛)· 人类裁决:<strong>无</strong>(无残余分歧)</p>
+    </details>
+  </section>
+
+  <footer class="text-center text-xs text-slate-400 mt-8 mb-12">
+    生成自 <code>大型软件架构设计-完整报告.md</code> · 调研日期 2026-05-15 · 单文件 HTML(Tailwind + Alpine + Mermaid CDN)
+  </footer>
+
+  </main>
+</div>
+
+<script>
+  // Scroll spy for active section
+  const sections = document.querySelectorAll('section[id]');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = '#' + entry.target.id;
+        const root = document.querySelector('[x-data]');
+        if (root && root._x_dataStack) {
+          root._x_dataStack[0].activeSection = id;
+        }
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>

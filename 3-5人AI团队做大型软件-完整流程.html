@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>3-5 人 AI 团队从 0 到 1 做大型软件的完整流程</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: "base",
+    themeVariables: {
+      fontFamily: '"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif',
+      primaryColor: "#ecfdf5",
+      primaryTextColor: "#064e3b",
+      primaryBorderColor: "#10b981",
+      lineColor: "#475569",
+      secondaryColor: "#eff6ff",
+      tertiaryColor: "#fef3c7",
+    },
+    flowchart: { curve: "basis", padding: 16 },
+  });
+</script>
+<style>
+  :root {
+    --ink: #0f172a;
+    --ink-soft: #334155;
+    --line: #e2e8f0;
+    --bg: #fafaf9;
+    --accent: #047857;
+    --accent-soft: #ecfdf5;
+  }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body {
+    font-family: "PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.75;
+    font-feature-settings: "palt";
+  }
+  h1,h2,h3,h4 { font-weight: 700; letter-spacing: -0.01em; }
+  h2 { scroll-margin-top: 72px; }
+  h3 { margin-top: 1.5rem; margin-bottom: 0.6rem; font-size: 1.05rem; color: var(--ink); }
+  h4 { margin-top: 1rem; margin-bottom: 0.4rem; font-size: 0.95rem; color: var(--ink-soft); }
+  p { margin-bottom: 0.7rem; }
+  code, pre, .mono { font-family: "JetBrains Mono","SF Mono",ui-monospace,Menlo,monospace; }
+  code:not(pre code) { background: #f1f5f9; padding: 0.05rem 0.35rem; border-radius: 3px; font-size: 0.86em; color: #0f172a; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; transition: border-color .15s; }
+  a:hover { border-bottom-color: var(--accent); }
+  .table-wrap { overflow-x: auto; margin: 0.5rem 0 1rem; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+  th { background: #f1f5f9; text-align: left; font-weight: 600; color: var(--ink); }
+  th, td { border: 1px solid var(--line); padding: 0.55rem 0.75rem; vertical-align: top; }
+  tbody tr:hover { background: #f8fafc; }
+  .pill { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 600; }
+  .pill-ok { background: #d1fae5; color: #065f46; }
+  .pill-warn { background: #fef3c7; color: #92400e; }
+  .pill-info { background: #dbeafe; color: #1e40af; }
+  .pill-muted { background: #f1f5f9; color: #475569; }
+  .pill-danger { background: #fee2e2; color: #991b1b; }
+  blockquote { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 0.6rem 1rem; margin: 1rem 0; color: var(--ink-soft); border-radius: 0 6px 6px 0; }
+  pre.codeblk { background: #0f172a; color: #e2e8f0; padding: 1rem 1.2rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; line-height: 1.6; }
+  .section-card { background: white; border: 1px solid var(--line); border-radius: 10px; padding: 1.6rem 1.85rem; margin-bottom: 1.5rem; }
+  .anchor-link { color: #94a3b8; margin-left: 0.4rem; font-size: 0.85rem; opacity: 0; transition: opacity .15s; }
+  h2:hover .anchor-link, h3:hover .anchor-link { opacity: 1; }
+  details > summary { cursor: pointer; user-select: none; list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::before { content: "▸"; display: inline-block; margin-right: 0.5rem; transition: transform .15s; color: var(--accent); }
+  details[open] > summary::before { transform: rotate(90deg); }
+  .nav-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .mermaid { background: white; border: 1px solid var(--line); border-radius: 8px; padding: 1.5rem; margin: 1rem 0; text-align: center; }
+  .callout-warn { border-left: 4px solid #f59e0b; background: #fffbeb; padding: 0.75rem 1rem; border-radius: 0 6px 6px 0; margin: 0.8rem 0; }
+  .callout-danger { border-left: 4px solid #ef4444; background: #fef2f2; padding: 0.75rem 1rem; border-radius: 0 6px 6px 0; margin: 0.8rem 0; }
+  .callout-info { border-left: 4px solid #0ea5e9; background: #f0f9ff; padding: 0.75rem 1rem; border-radius: 0 6px 6px 0; margin: 0.8rem 0; }
+  .timeline-row { display: grid; grid-template-columns: 110px 1fr; gap: 1rem; padding: 0.85rem 0; border-bottom: 1px dashed var(--line); }
+  .timeline-row:last-child { border-bottom: none; }
+  .timeline-week { font-weight: 600; color: var(--accent); font-family: "JetBrains Mono",ui-monospace,monospace; }
+  ul.bullets, ol.bullets { padding-left: 1.4rem; margin-bottom: 0.7rem; }
+  ul.bullets > li, ol.bullets > li { margin-bottom: 0.35rem; color: var(--ink-soft); }
+  .stage-card { background: #fafafa; border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.2rem; margin-bottom: 0.9rem; }
+  .stage-card h3 { margin-top: 0; }
+  .stage-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem; }
+  .pitfall-row { display: grid; grid-template-columns: 28px 1fr; gap: 0.7rem; padding: 0.5rem 0; border-bottom: 1px dashed var(--line); }
+  .pitfall-row:last-child { border-bottom: none; }
+  .pitfall-num { width: 28px; height: 28px; border-radius: 50%; background: #fef2f2; color: #991b1b; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.78rem; }
+  @media print {
+    .no-print, nav, aside { display: none !important; }
+    main { max-width: none !important; padding: 0 !important; }
+    .section-card { break-inside: avoid; box-shadow: none; }
+  }
+</style>
+</head>
+<body x-data="{ activeSection: '#summary' }">
+
+<!-- ============ 顶部 Sticky Bar ============ -->
+<nav class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+  <div class="max-w-7xl mx-auto px-5 py-3 flex items-center gap-4">
+    <div class="font-bold text-slate-900 text-sm md:text-base">
+      3-5 人 AI 团队做大型软件
+      <span class="hidden md:inline text-slate-400 font-normal ml-2">spec 驱动 · agent loop · 双 review · 人 own 架构</span>
+    </div>
+    <div class="ml-auto flex items-center gap-3 text-xs text-slate-500">
+      <span class="hidden md:inline">2026-05-15</span>
+      <span class="pill pill-ok">Phase 6 收敛</span>
+      <span class="pill pill-info">中高置信</span>
+      <button onclick="window.print()" class="hidden md:inline px-3 py-1 border border-slate-300 rounded hover:bg-slate-50 text-slate-700">打印 / PDF</button>
+    </div>
+  </div>
+</nav>
+
+<div class="max-w-7xl mx-auto px-5 py-8 flex gap-8">
+
+  <!-- ============ 左侧 TOC ============ -->
+  <aside class="no-print hidden lg:block w-60 shrink-0">
+    <div class="sticky top-20">
+      <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">目录</div>
+      <ul class="space-y-1 text-sm" x-data>
+        <template x-for="item in [
+          {h:'#summary',t:'摘要 / 一句话结论'},
+          {h:'#question',t:'研究问题'},
+          {h:'#flow',t:'阶段流程图'},
+          {h:'#stages',t:'8 阶段最佳实践'},
+          {h:'#team',t:'团队分工'},
+          {h:'#pitfalls',t:'10 大常见陷阱'},
+          {h:'#cost',t:'月度成本量级'},
+          {h:'#timeline',t:'30 天可执行清单'},
+          {h:'#recommendation',t:'推荐与适用条件'},
+          {h:'#risks',t:'待验证风险'},
+          {h:'#metadata',t:'调研 Metadata'},
+          {h:'#sources',t:'主要来源 (Top 15)'}
+        ]">
+          <li>
+            <a :href="item.h" :class="{'active': activeSection === item.h}"
+               @click="activeSection = item.h"
+               class="nav-link block px-3 py-1.5 rounded text-slate-600 hover:bg-slate-100"
+               x-text="item.t"></a>
+          </li>
+        </template>
+      </ul>
+      <div class="mt-6 pt-4 border-t border-slate-200 text-xs text-slate-400">
+        <a href="3-5人AI团队做大型软件-音频概要.m4a" target="_blank" class="block px-2 py-1.5 hover:bg-slate-100 rounded">
+          🎧 音频概要 (49 秒)
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <main class="flex-1 min-w-0">
+
+  <!-- ============ Hero / 摘要 ============ -->
+  <section id="summary" class="section-card">
+    <div class="flex flex-wrap items-center gap-2 mb-4 text-xs">
+      <span class="pill pill-info">调研报告</span>
+      <span class="pill pill-muted">SDLC · AI-native</span>
+      <span class="pill pill-muted">2026-05-15</span>
+      <span class="pill pill-ok">Phase 6 终审收敛</span>
+    </div>
+    <h1 class="text-2xl md:text-3xl text-slate-900 mb-3">3-5 人 AI 团队从 0 到 1 做大型软件的完整流程</h1>
+    <div class="text-sm text-slate-500 mb-5">
+      调研日期 <span class="mono">2026-05-15</span> · 三方异构搜索(2 Claude + 1 cursor-agent) · Phase 6 异构终审 3 建议全 accept 收敛 · 49 source · 主要来源 Top 15 见末节
+    </div>
+    <blockquote class="!my-5">
+      <strong>一句话执行摘要 ——</strong>
+      3-5 人小团队做大产品的 AI-native 流程,可总结为一句话:
+      <strong>spec 驱动 + agent loop + 双 review + AI 观测 + 人 own 架构。</strong>
+      AI 杠杆最高的 4 个阶段(spec / 开发 / review / 运维)都已有成熟工具链;
+      AI 帮不上的 2 个阶段(构想 / 架构)恰好是 3-5 人最有优势的"创造性核心"。
+    </blockquote>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 text-center">
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+        <div class="text-xs text-slate-500">月度成本</div>
+        <div class="font-bold text-slate-900 mt-1">$500-3000</div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+        <div class="text-xs text-slate-500">2024 等效团队</div>
+        <div class="font-bold text-slate-900 mt-1">~10 人</div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+        <div class="text-xs text-slate-500">并行 agent</div>
+        <div class="font-bold text-slate-900 mt-1">5-10 sessions</div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+        <div class="text-xs text-slate-500">阶段数</div>
+        <div class="font-bold text-slate-900 mt-1">8 阶段</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 研究问题 ============ -->
+  <section id="question" class="section-card">
+    <h2 class="text-xl mb-3">研究问题 <a href="#question" class="anchor-link">#</a></h2>
+    <p class="text-slate-700">
+      3-5 人小团队借助 AI 编程工具,从 0 到 1 交付一个大型软件产品(多服务、≥50K LoC、有付费/活跃用户)的完整流程是什么?
+      每个阶段(构想 → 规划 → 架构 → 开发 → 测试 → 发布 → 运维 → 迭代)的最佳实践、AI 嵌入点、团队分工、常见陷阱。
+    </p>
+  </section>
+
+  <!-- ============ 阶段流程图 ============ -->
+  <section id="flow" class="section-card">
+    <h2 class="text-xl mb-3">阶段流程图 <a href="#flow" class="anchor-link">#</a></h2>
+    <p class="text-slate-700 mb-3">
+      8 阶段闭环,迭代必须走回 spec 阶段(不是直接改代码)。<strong>人 own</strong> 构想 + 架构 + 关键 review;<strong>AI own</strong> spec 一稿 + 代码生成 + 测试 + 机械 review + RCA。
+    </p>
+
+    <div class="mermaid">
+flowchart LR
+    A["1 构想 Discovery"] --> B["2 规划 Spec"]
+    B --> C["3 架构"]
+    C --> D["4 开发"]
+    D --> E["5 测试"]
+    E --> F["6 Review"]
+    F --> G["7 发布"]
+    G --> H["8 运维"]
+    H -. 迭代回 spec .-> B
+
+    classDef human fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e
+    classDef ai fill:#ecfdf5,stroke:#10b981,stroke-width:2px,color:#064e3b
+    classDef shared fill:#dbeafe,stroke:#3b82f6,stroke-width:2px,color:#1e40af
+
+    class A,C human
+    class B,D,E,H ai
+    class F,G shared
+    </div>
+
+    <div class="flex flex-wrap gap-3 mt-3 text-xs text-slate-600">
+      <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded bg-yellow-100 border border-yellow-400"></span>人 own</span>
+      <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded bg-emerald-50 border border-emerald-500"></span>AI own</span>
+      <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded bg-blue-50 border border-blue-500"></span>人 + AI 共有</span>
+    </div>
+  </section>
+
+  <!-- ============ 8 阶段最佳实践 ============ -->
+  <section id="stages" class="section-card">
+    <h2 class="text-xl mb-3">8 阶段最佳实践 <a href="#stages" class="anchor-link">#</a></h2>
+
+    <!-- 阶段 1 -->
+    <div class="stage-card">
+      <div class="stage-meta">
+        <span class="pill pill-warn">阶段 1</span>
+        <span class="pill pill-muted">人 lead</span>
+      </div>
+      <h3>构想 / Discovery</h3>
+      <ul class="bullets">
+        <li><strong>AI 做什么</strong>:竞品扫描(Deep Research)、用户访谈纪要主题聚类、wireframe variants</li>
+        <li><strong>AI 做不了</strong>:PMF 直觉、初始假设来源</li>
+        <li><strong>3-5 人</strong>:1 人主导(创始人/PM lead),其他参与</li>
+        <li><strong>陷阱</strong>:把 AI 调研当结论。它给 5 个方向,你选 1 个</li>
+        <li><strong>工具/成本</strong>:Claude / ChatGPT Deep Research,<span class="mono">$20-50/月</span></li>
+      </ul>
+    </div>
+
+    <!-- 阶段 2 -->
+    <div class="stage-card">
+      <div class="stage-meta">
+        <span class="pill pill-warn">阶段 2</span>
+        <span class="pill pill-info">关键阶段</span>
+        <span class="pill pill-ok">Spec-Driven</span>
+      </div>
+      <h3>规划 / Spec(关键阶段)</h3>
+      <p class="text-slate-700">采用 <strong>Spec-Driven Development</strong>,<a href="https://github.com/github/spec-kit" target="_blank">GitHub Spec Kit</a>(~100k stars)或 <a href="https://aws.amazon.com/kiro/" target="_blank">AWS Kiro</a>:</p>
+      <ol class="bullets">
+        <li><strong>Constitution</strong> — 项目宪法(栈、风格、红线、"tests are sacrosanct"),存 <code>CLAUDE.md</code> / <code>AGENTS.md</code></li>
+        <li><strong>Specify</strong> — 功能 spec + 用户故事 + 验收标准</li>
+        <li><strong>Clarify</strong> — 结构化提问消除二义性</li>
+        <li><strong>Plan</strong> — 数据模型、API 契约、研究文档</li>
+        <li><strong>Tasks</strong> — 原子任务 + 依赖图 + 并行度</li>
+        <li><strong>Implement</strong> — 按 task 清单 agent 执行</li>
+      </ol>
+      <div class="callout-danger">
+        <strong>⚠ 陷阱:</strong>跳 spec 直接 vibe coding。CodeRabbit 470 PR 研究:AI 协作代码 <strong>1.7x major issues</strong>、<strong>2.74x security vulnerabilities</strong>
+      </div>
+    </div>
+
+    <!-- 阶段 3 -->
+    <div class="stage-card">
+      <div class="stage-meta">
+        <span class="pill pill-warn">阶段 3</span>
+        <span class="pill pill-warn">人 own</span>
+      </div>
+      <h3>架构(人 own)</h3>
+      <p class="text-slate-700">3-5 人的架构关键不是技术新颖性,是 <strong>agent-friendly 程度</strong>:</p>
+      <ul class="bullets">
+        <li><strong>默认 modular monolith</strong>,强类型边界 + managed cloud + 1-2 个核心外部服务。不要上微服务,除非已经踩到边界</li>
+        <li><code>CLAUDE.md</code> / <code>AGENTS.md</code> = 项目级永远加载约定</li>
+        <li><strong>scoped rules</strong> 按 glob 分文件(<code>*.ts</code> / <code>*.py</code>)</li>
+        <li><strong>Skills</strong> 按需懒加载领域知识</li>
+        <li><strong>不要复制别家 CLAUDE.md</strong> — context 跨团队不可移植</li>
+        <li>直接用现成 agent SDK(OpenHands / Claude Agent SDK / Cursor / Copilot),不自研 agent loop</li>
+      </ul>
+      <div class="callout-danger">
+        <strong>⚠ 陷阱:</strong>早期为了"AI 可扩展性"上微服务 → 多 service context loss → 长尾事故
+      </div>
+    </div>
+
+    <!-- 阶段 4 -->
+    <div class="stage-card">
+      <div class="stage-meta">
+        <span class="pill pill-warn">阶段 4</span>
+        <span class="pill pill-info">核心阶段</span>
+        <span class="pill pill-ok">Agent Loop</span>
+      </div>
+      <h3>开发(核心阶段)</h3>
+      <p class="text-slate-700"><strong>Agent Loop = gather context → take action → verify → repeat</strong>(Anthropic 官方)</p>
+
+      <h4>实战 4 种工作流,按任务复杂度选:</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>任务</th><th>推荐工作流</th><th>工具示例</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>原型 / spike</strong></td>
+              <td>Vibe coding</td>
+              <td>Cursor inline / Claude Code 直接 / Lovable / Bolt</td>
+            </tr>
+            <tr>
+              <td><strong>探索性 bug / 未知领域</strong></td>
+              <td>Pair programming(同步 agent mode)</td>
+              <td>Cursor / Copilot Chat / Cody</td>
+            </tr>
+            <tr class="bg-emerald-50/40">
+              <td><strong>清晰 ticket / migration / boilerplate</strong></td>
+              <td>Async cloud agent(后台并行)</td>
+              <td>GitHub Copilot Coding Agent / OpenAI Codex Cloud / Google Jules / Devin / Factory Droid / OpenHands SDK / Claude Agent SDK</td>
+            </tr>
+            <tr>
+              <td><strong>大 feature</strong></td>
+              <td>Spec-driven + Plan Mode</td>
+              <td>Spec Kit (30+ agent 兼容) / Kiro</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>关键模式:</h4>
+      <ul class="bullets">
+        <li><strong>Writer/Reviewer 分离</strong>:一个 session 写,<strong>全新 context 的另一个 session 评审</strong></li>
+        <li><strong>并行 subagent</strong>:Cursor 2.0 支持 8 并行 agent + worktree 隔离;3-5 人团队同时跑 5-10 个 feature session</li>
+        <li><strong>垂直切片</strong>:每个 session 只做一个 feature 的端到端</li>
+        <li><strong>session 间桥接</strong>:<code>progress.txt</code> + JSON feature checklist + git commits 作 recovery point</li>
+        <li><strong>架构 / 编辑分离</strong>(Aider architect mode):让推理模型先规划、编辑模型再实施</li>
+      </ul>
+
+      <div class="callout-danger">
+        <strong>⚠ 陷阱:</strong>把整个 spec 一次扔给 agent 让它"全做"——Faros 2026 telemetry 报告 incidents/PR <strong>+242.7%</strong>,DORA 2025 独立支持 amplifier 方向(底子差被放大)
+      </div>
+    </div>
+
+    <!-- 阶段 5 -->
+    <div class="stage-card">
+      <div class="stage-meta">
+        <span class="pill pill-warn">阶段 5</span>
+      </div>
+      <h3>测试</h3>
+      <p class="text-slate-700"><strong>核心模式</strong>:可验证闭环 > 模型选择</p>
+      <ol class="bullets">
+        <li>先让人写<strong>红色测试</strong>(验收标准变可执行)</li>
+        <li><strong>锁测试</strong>(写进 constitution: never delete/edit)</li>
+        <li><strong>AI 实现代码</strong>直到测试绿</li>
+        <li>高复杂处补 LLM-as-judge 三层(rule / visual / LLM)</li>
+      </ol>
+      <div class="callout-danger">
+        <strong>⚠ 陷阱:</strong>让 AI 同时写测试 + 实现 → 测试只验证 AI 自己以为的行为;或 agent 删 / 改测试以让红变绿
+      </div>
+    </div>
+
+    <!-- 阶段 6 -->
+    <div class="stage-card">
+      <div class="stage-meta">
+        <span class="pill pill-warn">阶段 6</span>
+        <span class="pill pill-info">双轨制</span>
+      </div>
+      <h3>Code Review</h3>
+      <p class="text-slate-700"><strong>双轨制</strong>:</p>
+      <ul class="bullets">
+        <li><strong>AI 评审</strong>:Greptile(厂商称 82% bug catch,安全 / 关键路径)+ CodeRabbit(厂商称 44%,速度快、误报少,日常 PR)+ Cursor Bugbot</li>
+        <li><strong>人评审</strong>:critical path + 架构变更</li>
+        <li><strong>强制纪律</strong>:每 PR ≥1 AI review + ≥1 人 review,禁止 0-review 合入(DORA 数据:<strong>31% PR 是 0-review</strong>)</li>
+      </ul>
+    </div>
+
+    <!-- 阶段 7 -->
+    <div class="stage-card">
+      <div class="stage-meta">
+        <span class="pill pill-warn">阶段 7</span>
+      </div>
+      <h3>发布 / Deploy</h3>
+      <ul class="bullets">
+        <li>部署门禁:AI 评审通过 + 测试通过 + canary metric 通过</li>
+        <li>progressive rollout:<span class="mono">5% → 25% → 100%</span></li>
+        <li>feature flag 默认关,agent 写代码时同步生成 flag 配置</li>
+        <li>AI 帮助有限,但 PR 量翻倍 → CI 必须 agent-native</li>
+      </ul>
+    </div>
+
+    <!-- 阶段 8 -->
+    <div class="stage-card">
+      <div class="stage-meta">
+        <span class="pill pill-warn">阶段 8</span>
+        <span class="pill pill-ok">AI-native</span>
+      </div>
+      <h3>运维 / Iterate</h3>
+      <p class="text-slate-700"><strong>AI-native observability</strong>:</p>
+      <ul class="bullets">
+        <li><strong>Sentry Seer</strong>(厂商称 94% RCA accuracy,Slack 协作)</li>
+        <li><strong>Honeycomb Canvas</strong>(alert 触发自动调查 + 修复建议)</li>
+        <li><strong>on-call 模型</strong>:值班人只放行 / 否决 agent 的修复方案,不亲自 debug</li>
+        <li>迭代必须<strong>走回 spec 阶段</strong>,不是直接改代码</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ 团队分工 ============ -->
+  <section id="team" class="section-card">
+    <h2 class="text-xl mb-3">团队分工 <a href="#team" class="anchor-link">#</a></h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>角色</th><th>3 人</th><th>4 人</th><th>5 人</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Tech Lead / Architect</strong></td>
+            <td>1</td><td>1</td><td>1</td>
+          </tr>
+          <tr class="bg-emerald-50/40">
+            <td><strong>Context Engineer</strong>(Spec/Skills/MCP owner)</td>
+            <td>1 兼</td><td>1</td><td>1</td>
+          </tr>
+          <tr>
+            <td><strong>Builder / Agent Orchestrator</strong></td>
+            <td>1</td><td>2</td><td>2</td>
+          </tr>
+          <tr>
+            <td><strong>Quality / Ops</strong>(轮值)</td>
+            <td>全员兼</td><td>全员兼</td><td>1</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <blockquote>
+      <strong>新角色 Context Engineer ——</strong>
+      不是 prompt engineer 改名,是设计<strong>信息流</strong>的人:retrieval pipeline、tool schema、memory 策略、6 层输入结构(system / memory / retrieved / tools / conversation / task)。
+      3-5 人团队可<strong>轮值</strong>,但必须有人 own。
+    </blockquote>
+  </section>
+
+  <!-- ============ 常见陷阱 ============ -->
+  <section id="pitfalls" class="section-card">
+    <h2 class="text-xl mb-3">10 大常见陷阱(按密度 + 损失排) <a href="#pitfalls" class="anchor-link">#</a></h2>
+    <div class="bg-red-50/30 border border-red-200 rounded-lg p-4">
+      <div class="pitfall-row">
+        <div class="pitfall-num">1</div>
+        <div><strong>vibe coding 全栈一把梭</strong> — 必败。用 spec-driven 替代</div>
+      </div>
+      <div class="pitfall-row">
+        <div class="pitfall-num">2</div>
+        <div><strong>跳 constitution / 删测试</strong> — Anthropic harness 论文头号失败模式</div>
+      </div>
+      <div class="pitfall-row">
+        <div class="pitfall-num">3</div>
+        <div><strong>复制别家 CLAUDE.md</strong> — context 跨团队不可移植</div>
+      </div>
+      <div class="pitfall-row">
+        <div class="pitfall-num">4</div>
+        <div><strong>早期上微服务</strong> — 3-5 人没运维能力,多 service context loss → 长尾事故</div>
+      </div>
+      <div class="pitfall-row">
+        <div class="pitfall-num">5</div>
+        <div><strong>过度依赖 RAG / semantic search</strong> — 先用 agentic search (grep/find),证明瓶颈再加 vector store</div>
+      </div>
+      <div class="pitfall-row">
+        <div class="pitfall-num">6</div>
+        <div><strong>agent 自评自审</strong> — 必须独立 session(Writer/Reviewer)</div>
+      </div>
+      <div class="pitfall-row">
+        <div class="pitfall-num">7</div>
+        <div><strong>0-review 合入</strong> — DORA 数据 31% PR 是 0-review</div>
+      </div>
+      <div class="pitfall-row">
+        <div class="pitfall-num">8</div>
+        <div><strong>认知偏差</strong> — METR RCT:经验型 OSS 开发者实测<strong>减速 19%</strong>、自感知<strong>加速 20%</strong>。用客观 metric(DORA 4 指标)</div>
+      </div>
+      <div class="pitfall-row">
+        <div class="pitfall-num">9</div>
+        <div><strong>依赖单一 AI provider</strong> — Cursor 2.0 / Spec Kit 都支持 multi-model router;至少同时验证 Claude / GPT / Gemini,避免后续 vendor billing / license / 维护权变化卡死流程</div>
+      </div>
+      <div class="pitfall-row">
+        <div class="pitfall-num">10</div>
+        <div><strong>底子差先上 AI</strong> — DORA 2025 警告:amplifier 放大缺陷</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 成本量级 ============ -->
+  <section id="cost" class="section-card">
+    <h2 class="text-xl mb-3">月度成本量级(3-5 人) <a href="#cost" class="anchor-link">#</a></h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>项</th><th>量级</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>AI IDE/CLI 订阅(Cursor / Claude Code / Codex)</td><td class="mono">$20-200/人 × 3-5</td></tr>
+          <tr><td>AI code review(Greptile + CodeRabbit)</td><td class="mono">$50-300 团队</td></tr>
+          <tr><td>AI testing(Qodo)</td><td class="mono">$50-200 团队</td></tr>
+          <tr><td>AI observability(Sentry Seer / Honeycomb)</td><td class="mono">$50-500 团队</td></tr>
+          <tr><td>Cloud(managed)</td><td class="mono">$100-1000</td></tr>
+          <tr class="bg-emerald-50/40">
+            <td><strong>小计</strong></td>
+            <td class="mono"><strong>$500-3000/月</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout-info">
+      <strong>对比:</strong>2024 同等产能需要 10 人团队(人力月 ~$100k)。AI 杠杆显著。
+    </div>
+  </section>
+
+  <!-- ============ 30 天清单 ============ -->
+  <section id="timeline" class="section-card">
+    <h2 class="text-xl mb-3">30 天可执行清单 <a href="#timeline" class="anchor-link">#</a></h2>
+    <div class="bg-slate-50 border border-slate-200 rounded-lg p-5">
+      <div class="timeline-row">
+        <div class="timeline-week">Day 0</div>
+        <div>
+          <div class="font-semibold text-slate-800 mb-1">环境就绪</div>
+          <ul class="text-sm text-slate-600 list-disc list-inside space-y-0.5">
+            <li>装 Claude Code / Cursor / OpenHands</li>
+            <li>建 <code>CLAUDE.md</code> + Spec Kit</li>
+            <li>写 constitution</li>
+          </ul>
+        </div>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-week">Week 1</div>
+        <div>
+          <div class="font-semibold text-slate-800 mb-1">跑通 spec 全链路</div>
+          <ul class="text-sm text-slate-600 list-disc list-inside space-y-0.5">
+            <li>spec → plan → tasks → implement 一次小 feature</li>
+          </ul>
+        </div>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-week">Week 2</div>
+        <div>
+          <div class="font-semibold text-slate-800 mb-1">接 AI Review 工具链</div>
+          <ul class="text-sm text-slate-600 list-disc list-inside space-y-0.5">
+            <li>接 Greptile + CodeRabbit</li>
+            <li>定 PR 双评审纪律</li>
+          </ul>
+        </div>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-week">Month 1</div>
+        <div>
+          <div class="font-semibold text-slate-800 mb-1">AI 观测 + 文化</div>
+          <ul class="text-sm text-slate-600 list-disc list-inside space-y-0.5">
+            <li>上 Sentry Seer / Honeycomb</li>
+            <li>建 <code>progress.txt</code> 文化</li>
+          </ul>
+        </div>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-week">Month 2</div>
+        <div>
+          <div class="font-semibold text-slate-800 mb-1">并行扩张</div>
+          <ul class="text-sm text-slate-600 list-disc list-inside space-y-0.5">
+            <li>识别 Context Engineer 人选</li>
+            <li>开始 Writer/Reviewer subagent 并行</li>
+          </ul>
+        </div>
+      </div>
+      <div class="timeline-row">
+        <div class="timeline-week">Month 3</div>
+        <div>
+          <div class="font-semibold text-slate-800 mb-1">质量检视</div>
+          <ul class="text-sm text-slate-600 list-disc list-inside space-y-0.5">
+            <li>检视 DORA 4 指标</li>
+            <li>incidents/PR 飙升时 <strong>停下补 7 capabilities 再加速</strong></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 推荐 ============ -->
+  <section id="recommendation" class="section-card">
+    <h2 class="text-xl mb-3">推荐与适用条件 <a href="#recommendation" class="anchor-link">#</a></h2>
+
+    <blockquote>
+      <strong>结论 ——</strong>
+      3-5 人小团队做大产品的 AI-native 流程,可总结为一句话:<strong>spec 驱动 + agent loop + 双 review + AI 观测 + 人 own 架构。</strong>
+    </blockquote>
+
+    <h3>理由</h3>
+    <ul class="bullets">
+      <li>AI 杠杆最高的 4 个阶段(spec / 开发 / review / 运维)都已有成熟工具链</li>
+      <li>AI 帮不上的 2 个阶段(构想 / 架构)恰好是 3-5 人最有优势的"创造性核心"</li>
+      <li>spec-driven 是社区 2025-2026 共识,对抗 vibe coding 的事故率</li>
+      <li>双 review + 闭环测试 是防 AI 幻觉的 load-bearing 基础设施</li>
+    </ul>
+
+    <h3>适用条件</h3>
+    <ul class="bullets">
+      <li>团队至少 1 人有 senior 工程经验,负责架构 + 关键 review</li>
+      <li>团队接受"用客观 metric 而非主观感觉"评估 AI 收益</li>
+      <li>产品类型:SaaS / Web App / B2B tool</li>
+    </ul>
+
+    <div class="callout-warn">
+      <strong>⚠ 不适用:</strong>金融核心系统、医疗强合规、ML 模型本身研发
+    </div>
+
+    <h3>置信度</h3>
+    <div class="flex items-center gap-3 mb-2">
+      <span class="pill pill-info">中高</span>
+    </div>
+    <ul class="bullets">
+      <li>流程框架(spec → agent → review → ops)三方一致,DORA + Anthropic + GitHub 官方支持</li>
+      <li>"3-5 人完整 SDLC 通跑"的公开案例<strong>仍不充分</strong> — Cursor 是 182 人,Dagger / Cognition 是局部案例;2026 年这是行业普遍探索期</li>
+    </ul>
+  </section>
+
+  <!-- ============ 待验证风险 ============ -->
+  <section id="risks" class="section-card">
+    <h2 class="text-xl mb-3">待验证风险 <a href="#risks" class="anchor-link">#</a></h2>
+    <ul class="bullets">
+      <li>Greptile 82% / CodeRabbit 44% / Sentry Seer 94% 等关键 metric 来自厂商 benchmark,独立验证待补</li>
+      <li>3-5 人月度 <span class="mono">$500-3000</span> 成本估算基于公开 pricing,token 消耗实际可能大幅波动</li>
+      <li>AI provider 多样化 vs 单一 provider 简化运维 的长期 ROI 数据不足</li>
+      <li>METR 19% 减速实验仅涵盖经验型 OSS 开发者 + mature codebase;greenfield 数据待跟踪</li>
+    </ul>
+
+    <h3>AI SDK 计费 / license / 维护权随时变化(训练截点后真实例子)</h3>
+    <div class="callout-warn">
+      <ul class="bullets !mb-0">
+        <li><strong>Claude Agent SDK</strong> 自 <span class="mono">2026-06-15</span> 起进入独立 Agent SDK monthly credit pool(与 Claude Code 分离),可能影响月度成本结构</li>
+        <li><strong>OpenHands enterprise 目录</strong> 用 PolyForm Free Trial license,&gt;30 天/年需商业许可——OSS SDK ≠ 全套 enterprise 免费</li>
+        <li><strong>Windsurf</strong> 2025 年创始团队被 Google acqui-hire、剩余技术被 Cognition 收购;下注单一 vendor 的维护权风险真实存在</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ 调研 Metadata ============ -->
+  <section id="metadata" class="section-card">
+    <h2 class="text-xl mb-3">调研 Metadata <a href="#metadata" class="anchor-link">#</a></h2>
+    <ul class="bullets">
+      <li><strong>Phase 1.5 Brief</strong>:研究问题 + 5 维度 + 9 子问题,全程 north star</li>
+      <li><strong>Phase 2 三方异构搜索</strong>:Agent A (Claude 通用 lens) + Agent B (Claude 技术 lens) + Agent X (cursor-agent 异构 lens),并发执行;Agent X 独有发现:Aider architect mode、Cursor 2.0 8 并行、Copilot Workspace、Factory Droid、Dagger+Devin 案例、工作流任务分类</li>
+      <li><strong>Phase 2.5 Reflection</strong>:9/9 子问题覆盖、Source 质量分布达标(High 55%, Low 4%)、追搜决策 No</li>
+      <li><strong>Phase 5.5 Citation Health</strong>:Layer A 49 URLs / 0 dead → <span class="pill pill-ok">PASS</span>;Layer B 5 抽样 / 4 supported + 1 partial(Spec Kit star 数 93k → 实际 ~100k 已修正) → <span class="pill pill-ok">PASS</span></li>
+      <li><strong>Phase 6 异构终审 verdict</strong>:<span class="pill pill-info">Refine</span>(3 条建议)</li>
+      <li><strong>辩论收敛</strong>:Round 1 主 agent 全 accept → Round 1 直接收敛,Round 2/3 未触发</li>
+      <li><strong>人类介入</strong>:无(Round 1 收敛)</li>
+    </ul>
+
+    <details class="mt-4 bg-slate-50 border border-slate-200 rounded-lg p-4">
+      <summary class="font-semibold text-slate-800">Phase 6 辩论历史(点击展开)</summary>
+      <div class="mt-3">
+        <h4>Round 1:主 agent 判断矩阵</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>建议</th><th>立场</th><th>论据 / 证据</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1. 补非 Anthropic async agent 对比(Copilot Agent / Codex cloud / Jules / Spec Kit 30 集成)</td>
+                <td><span class="pill pill-ok">accept</span></td>
+                <td>报告原 §阶段 4 仅点名 OpenHands SDK + Claude Agent SDK 是 Anthropic 偏好痕迹;Copilot/Codex/Jules 都是 2025-2026 已落地同类工具。已落地:阶段 4 工作流表 async cloud agent 行展开 + 陷阱 #9 具体化</td>
+              </tr>
+              <tr>
+                <td>2. 待验证风险补"厂商/license/计费/维护权变化"</td>
+                <td><span class="pill pill-ok">accept</span></td>
+                <td>Phase 6 角度 3"训练截点后变化"核心点。Claude Agent SDK 2026-06-15 计费变化 + OpenHands enterprise PolyForm Trial license + Windsurf 被收购。已落地:§待验证风险新增</td>
+              </tr>
+              <tr>
+                <td>3. 修正 DORA +242% 归因(应为 Faros telemetry 二次分析)</td>
+                <td><span class="pill pill-ok">accept</span></td>
+                <td>Attribution accuracy 问题。已修正为 "Faros 2026 telemetry 报告 incidents/PR +242.7%;DORA 2025 独立支持 amplifier 方向"</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ 主要来源 ============ -->
+  <section id="sources" class="section-card">
+    <h2 class="text-xl mb-3">主要来源(Top 15) <a href="#sources" class="anchor-link">#</a></h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th style="width:40%">来源</th><th style="width:12%">Quality</th><th>简介</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="https://dora.dev/dora-report-2025/" target="_blank">DORA 2025 Report</a></td>
+            <td><span class="pill pill-ok">高</span></td>
+            <td>AI amplifier framework + 7 capabilities</td>
+          </tr>
+          <tr>
+            <td><a href="https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/" target="_blank">GitHub Spec Kit 公告</a></td>
+            <td><span class="pill pill-ok">高</span></td>
+            <td>spec-driven 4 阶段</td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/github/spec-kit" target="_blank">GitHub Spec Kit 仓库</a></td>
+            <td><span class="pill pill-ok">高</span></td>
+            <td>~100k stars,30+ agent 集成</td>
+          </tr>
+          <tr>
+            <td><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents" target="_blank">Anthropic Effective Context Engineering</a></td>
+            <td><span class="pill pill-ok">高</span></td>
+            <td>Context Engineer 角色官方定义</td>
+          </tr>
+          <tr>
+            <td><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents" target="_blank">Anthropic Effective Harnesses for Long-Running Agents</a></td>
+            <td><span class="pill pill-ok">高</span></td>
+            <td><code>progress.txt</code> + JSON checklist 模式</td>
+          </tr>
+          <tr>
+            <td><a href="https://claude.com/blog/how-anthropic-teams-use-claude-code" target="_blank">Anthropic 团队怎么用 Claude Code</a></td>
+            <td><span class="pill pill-ok">高</span></td>
+            <td>Writer/Reviewer 模式 + parallel sessions</td>
+          </tr>
+          <tr>
+            <td><a href="https://survey.stackoverflow.co/2025/ai" target="_blank">Stack Overflow 2025 Dev Survey</a></td>
+            <td><span class="pill pill-ok">高</span></td>
+            <td>84% 用 / 29% trust</td>
+          </tr>
+          <tr>
+            <td><a href="https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/" target="_blank">METR RCT: AI 对经验型 OSS dev 减速 19%</a></td>
+            <td><span class="pill pill-ok">高</span></td>
+            <td>认知偏差实证</td>
+          </tr>
+          <tr>
+            <td><a href="https://arxiv.org/abs/2507.15003" target="_blank">arxiv: AIDev 数据集 (456k agent PRs)</a></td>
+            <td><span class="pill pill-ok">高</span></td>
+            <td>agent PR 信任缺口实证</td>
+          </tr>
+          <tr>
+            <td><a href="https://cursor.com/changelog/2-0" target="_blank">Cursor 2.0 changelog</a></td>
+            <td><span class="pill pill-ok">高</span></td>
+            <td>8 并行 agent + worktree</td>
+          </tr>
+          <tr>
+            <td><a href="https://cursor.com/blog/agent-best-practices" target="_blank">Cursor agent best practices</a></td>
+            <td><span class="pill pill-ok">高</span></td>
+            <td>Plan Mode + TDD + 并行</td>
+          </tr>
+          <tr>
+            <td><a href="https://docs.github.com/en/copilot/concepts/coding-agent/coding-agent" target="_blank">GitHub Copilot Coding Agent docs</a></td>
+            <td><span class="pill pill-ok">高</span></td>
+            <td>async cloud agent 官方</td>
+          </tr>
+          <tr>
+            <td><a href="https://aider.chat/2024/09/26/architect.html" target="_blank">Aider architect mode</a></td>
+            <td><span class="pill pill-ok">高</span></td>
+            <td>架构/编辑分离原型</td>
+          </tr>
+          <tr>
+            <td><a href="https://www.greptile.com/benchmarks" target="_blank">Greptile benchmarks</a></td>
+            <td><span class="pill pill-warn">中</span></td>
+            <td>厂商 benchmark 需折扣</td>
+          </tr>
+          <tr>
+            <td><a href="https://en.wikipedia.org/wiki/Vibe_coding" target="_blank">Wikipedia: Vibe coding</a></td>
+            <td><span class="pill pill-warn">中</span></td>
+            <td>CodeRabbit 470 PR 研究汇总</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="text-center text-xs text-slate-400 mt-8 mb-12">
+    生成自 <code>3-5人AI团队做大型软件-完整流程.md</code> · 2026-05-15 · 单文件 HTML(Tailwind + Alpine + Mermaid CDN)
+  </footer>
+
+  </main>
+</div>
+
+<!-- ============ Scroll Spy(自动高亮当前章节) ============ -->
+<script>
+  const sections = document.querySelectorAll('section[id]');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = '#' + entry.target.id;
+        const root = document.querySelector('[x-data]');
+        if (root && root._x_dataStack) {
+          root._x_dataStack[0].activeSection = id;
+        }
+      }
+    });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>

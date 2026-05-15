@@ -1,0 +1,13 @@
+# 大音频不入库(同主题小 m4a 已在)
+*.aiff
+
+# 之前的实验产物,与本仓库主题无关
+survey-audio-test/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+*.swp
