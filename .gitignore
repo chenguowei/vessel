@@ -11,3 +11,28 @@ survey-audio-test/
 .vscode/
 .idea/
 *.swp
+
+# Node
+node_modules/
+.turbo/
+dist/
+build/
+*.tsbuildinfo
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# DB & Runtime
+data/
+runtime-fs/
+spikes/
+
+# Logs
+*.log
+logs/
+
+# Misc
+.cache/
+.pnpm-store/

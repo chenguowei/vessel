@@ -1,0 +1,1 @@
+ALTER TABLE `agents` ADD `allowed_tools` text DEFAULT '["Read","Write","Edit"]' NOT NULL;
