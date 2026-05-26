@@ -24,6 +24,7 @@
 | [ADR-0007](0007-skill-private-to-agent.md) | Skill 归属:Skill 是 Agent 私产 | Accepted |
 | [ADR-0008](0008-no-redis-no-otel.md) | 缓存与可观测:进程内 LRU + pino,无 Redis / OTel | Accepted |
 | [ADR-0009](0009-frontend-react-vite-shadcn.md) | 前端:React + Vite + shadcn/ui + TanStack Query | Accepted |
+| [ADR-0010](0010-portal-pattern.md) | Portal Pattern:apps/portal/<name>/ 作为独立应用入口 | Accepted |
 
 ---
 
