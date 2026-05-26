@@ -118,6 +118,37 @@ export type AppCreate = z.infer<typeof AppCreateSchema>;
 export const AppUpdateSchema = AppCreateSchema.partial().omit({ name: true });
 export type AppUpdate = z.infer<typeof AppUpdateSchema>;
 
+// ───── App API Key(Outer API 鉴权,见 ADR-0010)─────
+
+export const AppApiKeyCreateSchema = z.object({
+  name: z.string().min(1).max(100),
+});
+export type AppApiKeyCreate = z.infer<typeof AppApiKeyCreateSchema>;
+
+export const AppApiKeySchema = z.object({
+  id: z.string(),
+  appId: z.string(),
+  name: z.string(),
+  createdAt: z.number().nullable(),
+  revokedAt: z.number().nullable(),
+});
+export type AppApiKey = z.infer<typeof AppApiKeySchema>;
+
+// create 响应:明文 plaintext 只在签发时返回一次,之后永远不会再有
+export const AppApiKeyCreatedSchema = AppApiKeySchema.extend({
+  plaintext: z.string(),
+});
+export type AppApiKeyCreated = z.infer<typeof AppApiKeyCreatedSchema>;
+
+// ───── Outer API:对 portal/api 暴露的最小 App 元数据 ─────
+
+export const AppManifestSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+});
+export type AppManifest = z.infer<typeof AppManifestSchema>;
+
 // ───── Auth ─────────────────────────────────────────────
 
 export const LoginSchema = z.object({

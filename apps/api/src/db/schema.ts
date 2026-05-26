@@ -92,6 +92,21 @@ export const appAgents = sqliteTable('app_agents', {
   agentIdx: index('app_agents_agent_idx').on(t.agentId),
 }));
 
+// App-scoped API Key:portal/api 用 Bearer 调 Outer API,绑死某个 App。
+// 见 ADR-0010 / docs/02-core-concepts/05-portal.md
+export const appApiKeys = sqliteTable('app_api_keys', {
+  id: text('id').primaryKey(),
+  appId: text('app_id').notNull().references(() => apps.id, { onDelete: 'cascade' }),
+  tenantId: text('tenant_id').notNull().references(() => tenants.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  hashedKey: text('hashed_key').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' }).default(sql`(unixepoch())`),
+  revokedAt: integer('revoked_at', { mode: 'timestamp' }),
+}, (t) => ({
+  hashUq: uniqueIndex('app_api_keys_hash_uq').on(t.hashedKey),
+  appIdx: index('app_api_keys_app_idx').on(t.appId),
+}));
+
 // ───────────────────────────── Sessions ─────────────────────────────
 
 export const sessions = sqliteTable('sessions', {
@@ -158,7 +173,7 @@ export const schema = {
   tenants, users,
   skills,
   agents, agentSkills,
-  apps, appAgents,
+  apps, appAgents, appApiKeys,
   sessions,
   messages, toolCalls,
   tenantQuotas,

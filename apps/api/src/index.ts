@@ -10,6 +10,8 @@ import { authRoutes } from './modules/auth/routes.js';
 import { skillRoutes } from './modules/skill/routes.js';
 import { agentRoutes } from './modules/agent/routes.js';
 import { appRoutes } from './modules/app/routes.js';
+import { apiKeyRoutes } from './modules/api-key/routes.js';
+import { outerApiRoutes } from './modules/outer-api/routes.js';
 import { sessionRoutes } from './modules/session/routes.js';
 import { registerMcpRoutes } from './modules/skill-executor/mcp-server.js';
 import { registerHookRoutes } from './modules/trace/hook-routes.js';
@@ -25,10 +27,17 @@ const PUBLIC_PATH_PREFIXES = [
   '/health',
 ];
 
+// Outer API:/apps/<appId>/sessions(/...)? 和 /apps/<appId>/manifest
+// 这些路径走自带的 Bearer API-Key 鉴权(见 modules/outer-api/middleware.ts),
+// 不能也不应该被全局 JWT hook 拦截。
+const OUTER_API_PATH_REGEX = /^\/apps\/[^/]+\/(sessions|manifest)(\/|$)/;
+
 function isPublic(url: string): boolean {
   // 去掉 query string
   const path = url.split('?')[0] ?? url;
-  return PUBLIC_PATH_PREFIXES.some(p => path === p || path.startsWith(p));
+  if (PUBLIC_PATH_PREFIXES.some(p => path === p || path.startsWith(p))) return true;
+  if (OUTER_API_PATH_REGEX.test(path)) return true;
+  return false;
 }
 
 export async function buildApp() {
@@ -82,7 +91,11 @@ export async function buildApp() {
   await app.register(skillRoutes);
   await app.register(agentRoutes);
   await app.register(appRoutes);
+  await app.register(apiKeyRoutes);
   await app.register(sessionRoutes);
+
+  // Outer API(portal/api 走 Bearer API Key 鉴权)
+  await app.register(outerApiRoutes);
 
   // 内部路由(session token 鉴权,在路由内部完成)
   registerMcpRoutes(app);
