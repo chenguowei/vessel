@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Agent, type AppRow } from '../api/client';
+import { ApiKeysPanel } from '../components/ApiKeysPanel';
 
 interface Form {
   name: string;
@@ -35,6 +36,7 @@ export function AppEditor() {
     agents: [],
   });
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<'basics' | 'apiKeys'>('basics');
 
   useEffect(() => {
     if (appQuery.data) {
@@ -107,7 +109,17 @@ export function AppEditor() {
         <Link to="/apps" className="text-sm text-stone-500">取消</Link>
       </div>
 
-      <div className="space-y-4 bg-white border rounded-lg p-4">
+      {!isNew && (
+        <div className="flex gap-1 border-b">
+          <TabButton active={tab === 'basics'} onClick={() => setTab('basics')}>基础</TabButton>
+          <TabButton active={tab === 'apiKeys'} onClick={() => setTab('apiKeys')}>API Keys</TabButton>
+        </div>
+      )}
+
+      {tab === 'apiKeys' && !isNew && id ? (
+        <ApiKeysPanel appId={id} />
+      ) : (
+        <div className="space-y-4 bg-white border rounded-lg p-4">
         <Field label="Name(创建后不可改)">
           <input disabled={!isNew} value={form.name}
             onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
@@ -184,7 +196,24 @@ export function AppEditor() {
           <Link to="/apps" className="text-sm text-stone-500 px-4 py-2">取消</Link>
         </div>
       </div>
+      )}
     </div>
+  );
+}
+
+function TabButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`px-4 py-2 text-sm -mb-px border-b-2 ${
+        active
+          ? 'border-stone-900 text-stone-900 font-medium'
+          : 'border-transparent text-stone-500 hover:text-stone-700'
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 
