@@ -12,6 +12,8 @@
     "clean": "rm -rf dist .turbo *.tsbuildinfo"
   },
   "dependencies": {
+    "@newvessel/app-client": "workspace:*",
+    "@newvessel/app-ui": "workspace:*",
     "@newvessel/shared": "workspace:*",
     "@tanstack/react-query": "^5.62.0",
     "react": "^19.0.0",
