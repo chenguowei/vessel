@@ -59,11 +59,17 @@ export class ClaudeCodeRuntime extends BaseCliRuntime {
     };
   }
 
-  protected override sessionEnv(_req: StartSessionRequest) {
+  protected override sessionEnv(req: StartSessionRequest) {
     const env: Record<string, string> = {};
     const k = config.ANTHROPIC_API_KEY?.trim();
     if (k && k.startsWith('sk-ant-') && k.length > 30) {
       env.ANTHROPIC_API_KEY = k;
+    }
+    // portal 注入的 allowlist env(由 outer-api 校验过)直接合并到子进程 env;不写日志、不入 DB。
+    if (req.runtimeEnv) {
+      for (const [name, value] of Object.entries(req.runtimeEnv)) {
+        env[name] = value;
+      }
     }
     return env;
   }

@@ -115,7 +115,16 @@ export class AppClient {
     return this.req<AppManifest>(`/apps/${appId}/manifest`);
   }
 
-  startSession(appId: string, opts?: { message?: string }): Promise<{ sessionId: string }> {
+  /**
+   * 启动一次会话。
+   *
+   * env 是 portal 注入的运行时上下文(GitHub PAT、git author 信息……),
+   * 平台对 key 强制 allowlist;非白名单一律 400。详见 ADR-0011。
+   */
+  startSession(
+    appId: string,
+    opts?: { message?: string; env?: Record<string, string> },
+  ): Promise<{ sessionId: string }> {
     return this.req(`/apps/${appId}/sessions`, {
       method: 'POST',
       body: JSON.stringify(opts ?? {}),

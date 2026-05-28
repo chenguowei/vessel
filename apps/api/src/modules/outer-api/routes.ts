@@ -20,10 +20,13 @@ import { appService } from '../app/service.js';
 import { Errors } from '../../lib/errors.js';
 import { requireOuterAuth } from './middleware.js';
 import { ensurePortalUser } from './portal-user.js';
+import { sanitizeSessionEnv } from './env-allowlist.js';
 import type { AppManifest } from '@newvessel/shared';
 
 const StartBodySchema = z.object({
   message: z.string().optional(),
+  // 运行时上下文(allowlist 校验 — 见 env-allowlist.ts);**不入** DB / log / trace。
+  env: z.record(z.string(), z.string()).optional(),
 });
 
 const SendBodySchema = z.object({
@@ -64,8 +67,14 @@ export async function outerApiRoutes(app: FastifyInstance) {
   app.post('/apps/:appId/sessions', async (req, reply) => {
     const o = req.outerApp!;
     const body = StartBodySchema.parse(req.body ?? {});
+    const runtimeEnv = sanitizeSessionEnv(body.env);
     const userId = await ensurePortalUser(o.tenantId);
-    const sid = await sessionManager.start({ tenantId: o.tenantId, userId, appId: o.id });
+    const sid = await sessionManager.start({
+      tenantId: o.tenantId,
+      userId,
+      appId: o.id,
+      runtimeEnv,
+    });
     if (body.message) {
       await sessionManager.sendMessageAsync(sid, body.message);
     }

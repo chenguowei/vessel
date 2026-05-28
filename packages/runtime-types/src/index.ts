@@ -19,6 +19,11 @@ export interface StartSessionRequest {
   hooks: HookPolicy;
   limits: ResourceLimits;
   tenant: TenantContext;
+  /**
+   * portal 注入的运行时上下文(GH_TOKEN / GIT_AUTHOR_* …),已通过 outer-api allowlist 校验。
+   * **仅 in-memory** — 不入 DB、不进 trace、不写 log,session 关闭即消失。
+   */
+  runtimeEnv?: Record<string, string>;
 }
 
 export interface AppSpecLite {

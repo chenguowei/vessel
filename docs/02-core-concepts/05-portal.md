@@ -114,6 +114,52 @@ app_api_keys (
 
 ---
 
+## 外部服务身份(GitHub / 第三方)
+
+agent 在 session 内可能要调用外部服务(`gh`、`git push`、Linear API 等)。这些**身份归 portal 管,平台只透传**。决策依据见 [ADR-0011](../05-adr/0011-portal-external-identity-pat.md)。
+
+### 平台侧:`env` allowlist 注入
+
+`POST /apps/:appId/sessions` 接受可选 `env` 字段;平台对 key **强制 allowlist**(非白名单一律 400):
+
+```
+GH_TOKEN
+GH_HOST
+GIT_AUTHOR_NAME
+GIT_AUTHOR_EMAIL
+GIT_COMMITTER_NAME
+GIT_COMMITTER_EMAIL
+```
+
+平台 spawn 子进程时合并:`childEnv = { ...process.env, ...session.runtimeEnv }`。
+
+**关键**:`runtimeEnv` 是**运行时上下文**,不是配置:
+- 仅 in-memory,不入 DB / trace / log
+- session GC 时丢弃
+- 单次 session 内不可变
+- 平台**不感知** key 的业务含义(GitHub vs Linear 都一样)
+
+新增外部服务 = portal 自己做集成 + 申请扩 allowlist key,平台业务零改动。
+
+### portal 侧:凭据存储与拼装
+
+每个 portal 自己定:
+
+- **存储**:加密落 portal DB(AES-GCM,密钥来自 portal 自有 env)
+- **入口**:portal 设置页让用户连接(粘 PAT、OAuth 跳转……由 portal 选)
+- **绑定模型**:由 portal 决定(用户级 / 项目级 / tenant 级)
+- **拼装时机**:portal 起 session 时查凭据,组装 `env`,通过 Outer API 传
+
+`apps/portal/sep` 规划(参 [ADR-0011](../05-adr/0011-portal-external-identity-pat.md);尚未实现):用户级 PAT,1:1;项目隐式继承 owner 的 GitHub 凭据;agent 提交以 owner 身份出现。
+
+### 红线(在通用红线之上加)
+
+7. 外部服务凭据 **只**存 portal/api,**不**进 `App.config`、不进任何平台表
+8. 凭据 plaintext 永不返 portal/web、永不进 log
+9. 平台 `env` 注入只接 allowlist key — portal 想加新 key,改平台 allowlist(显式审核),不能在 portal 侧绕
+
+---
+
 ## 红线(必须遵守)
 
 1. portal **不能**写 App / Agent / Skill 配置 — Outer API 纯只读
@@ -186,6 +232,8 @@ portal/api 同时:
 | 跨 App / 跨 tenant 入口 | ❌ | ✅ |
 | 平台 → portal 的 Webhook 回传 | ❌ | ✅ |
 | portal 端 trace 查看 | ❌ | ✅(限定自己 App) |
+| 外部服务身份(GitHub 等)凭据存 portal | 📋(规划:PAT,参 ADR-0011) | GitHub App + OAuth(自动轮换 / webhook) |
+| 平台 `env` allowlist 注入 | 📋(规划:GH_TOKEN / GIT_*) | 按需扩 key |
 
 ---
 

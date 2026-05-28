@@ -69,7 +69,13 @@ class SessionManager {
     return this.running.get(sid);
   }
 
-  async start(opts: { tenantId: string; userId: string; appId: string }): Promise<string> {
+  async start(opts: {
+    tenantId: string;
+    userId: string;
+    appId: string;
+    /** portal 注入的 allowlist env(GH_TOKEN 等);仅 in-memory,不入 DB / trace / log。 */
+    runtimeEnv?: Record<string, string>;
+  }): Promise<string> {
     const appRow = await appService.get(opts.tenantId, opts.appId);
 
     // 加载完整 Agent(含 skills);composer 需要
@@ -146,6 +152,7 @@ class SessionManager {
         hooks: {},
         limits,
         tenant: { id: opts.tenantId },
+        runtimeEnv: opts.runtimeEnv,
       });
       pid = handle.pid;
     } catch (err) {
